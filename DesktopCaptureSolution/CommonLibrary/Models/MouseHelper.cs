@@ -46,6 +46,15 @@ internal class MouseHelper
     /// </summary>
     const int MOUSEEVENTF_ABSOLUTE = 0x8000; //标示是否采用绝对坐标
 
+    /// <summary>
+    /// 鼠标滚轮滚动
+    /// </summary>
+    const int MOUSEEVENTF_WHEEL = 0x0800;     // 鼠标滚轮滚动
+    /// <summary>
+    /// 水平滚轮滚动（如果需要）
+    /// </summary>
+    const int MOUSEEVENTF_HWHEEL = 0x1000;    // 水平滚轮滚动（如果需要）
+
     public static System.Drawing.Size DesktopSize;
     static MouseHelper()
     {
@@ -114,6 +123,10 @@ internal class MouseHelper
                 break;
             case MouseMode.MiddleUp:
                 mouse_event(MOUSEEVENTF_MIDDLEUP, x, y, 0, 0);
+                break;
+            case MouseMode.Wheel:
+                // 鼠标滚轮事件
+                mouse_event(MOUSEEVENTF_WHEEL, x, y, info.Point.X, 0);
                 break;
             default:
                 break;

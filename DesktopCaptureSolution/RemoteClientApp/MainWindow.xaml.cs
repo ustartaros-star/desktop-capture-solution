@@ -117,5 +117,17 @@ namespace RemoteClientApp
             }
             this.client.Mouse(info);
         }
+
+        private void DesktopImage_MouseWheelScaleEvent(object sender, GeneralTool.CoreLibrary.Models.ImageScaleEventArgs e)
+        {
+           
+        }
+
+        private void DesktopImage_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+        {
+            var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
+            var info = new MouseInfo(MouseMode.Wheel, new System.Drawing.Point(e.Delta,0));
+            this.client.Mouse(info);
+        }
     }
 }

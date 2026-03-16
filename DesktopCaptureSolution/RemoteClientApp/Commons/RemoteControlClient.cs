@@ -48,9 +48,15 @@ namespace RemoteClientApp.Commons
             buff.AddRange(yBuf);
 
             var lenBuf = BitConverter.GetBytes(buff.Count);
-            this.stream.Write(lenBuf);
-            this.stream.Write(buff.ToArray());
-            this.stream.Flush();
+            try
+            {
+                this.stream.Write(lenBuf);
+                this.stream.Write(buff.ToArray());
+                this.stream.Flush();
+            }
+            catch (Exception)
+            {
+            }
         }
 
         private IPAddress GetIPAddress(string text)

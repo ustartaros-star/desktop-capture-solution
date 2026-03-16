@@ -19,6 +19,7 @@ namespace CommonLibrary.Models
         LeftUp,
         RightUp,
         MiddleUp,
+        Wheel,
     }
 
     public record MouseInfo(MouseMode MouseMode, Point Point);

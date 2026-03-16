@@ -80,10 +80,13 @@
 
         <g:ImageViewControl x:Name="DesktopImage"
                             ToolExpanderVisibility="Collapsed" 
-                            CanMoveImage="True"
-                            CanImageDraw="True"
+                            CanMoveImage="False"
+                            CanImageDraw="False"
+                            CanMouseWheel="False"
                             ImageMouseDownEvent="DesktopImage_ImageMouseDownEvent"
                             ImageMouseMoveEvent="DesktopImage_ImageMouseMoveEvent"
-                            ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"/>
+                            ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"
+                            MouseWheel="DesktopImage_MouseWheel"/>
+
     </DockPanel>
 </Window>

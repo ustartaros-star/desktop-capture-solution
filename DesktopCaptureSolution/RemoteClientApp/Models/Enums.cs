@@ -19,6 +19,7 @@ namespace RemoteClientApp.Models
             LeftUp,
             RightUp,
             MiddleUp,
+            Wheel,
         }
 
         public class MouseInfo(MouseMode mouseMode, Point point)
