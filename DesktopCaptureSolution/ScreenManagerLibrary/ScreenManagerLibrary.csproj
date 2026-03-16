@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Commons\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DXGIScreenCaptureLibrary\DXGIScreenCaptureLibrary.csproj" />
+    <ProjectReference Include="..\GdiCaptureLibrary\GdiCaptureLibrary.csproj" />
+    <ProjectReference Include="..\ModelLibrary\ModelLibrary.csproj" />
+    <ProjectReference Include="..\WGCCaptureLibrary\WGCCaptureLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

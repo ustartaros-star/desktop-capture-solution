@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DXGIScreenCaptureLibrary\DXGIScreenCaptureLibrary.csproj" />
+    <ProjectReference Include="..\GdiCaptureLibrary\GdiCaptureLibrary.csproj" />
+    <ProjectReference Include="..\ModelLibrary\ModelLibrary.csproj" />
+    <ProjectReference Include="..\ScreenManagerLibrary\ScreenManagerLibrary.csproj" />
+    <ProjectReference Include="..\WGCCaptureLibrary\WGCCaptureLibrary.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,21 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Apps/">
+    <Project Path="ConsoleServer/ConsoleServer.csproj" Id="9df19073-2465-40fd-a218-3ae94cc69832" />
+  </Folder>
+  <Folder Name="/Demos/">
+    <Project Path="WinFormsAppDemo/WinFormsAppDemo.csproj" />
+    <Project Path="WpfAppDemo/WpfAppDemo.csproj" />
+  </Folder>
+  <Folder Name="/Libs/">
+    <Project Path="DXGIScreenCaptureLibrary/DXGIScreenCaptureLibrary.csproj" />
+    <Project Path="GdiCaptureLibrary/GdiCaptureLibrary.csproj" />
+    <Project Path="ModelLibrary/ModelLibrary.csproj" />
+    <Project Path="ScreenManagerLibrary/ScreenManagerLibrary.csproj" />
+    <Project Path="WGCCaptureLibrary/WGCCaptureLibrary.csproj" />
+  </Folder>
+</Solution>

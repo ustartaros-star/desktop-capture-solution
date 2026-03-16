@@ -1,0 +1,217 @@
+﻿using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.Net;
+using System.Net.Sockets;
+
+using ConsoleServer.Models;
+
+using ScreenManagerLibrary;
+
+namespace ConsoleServer.Commons;
+
+public class CameraService
+{
+    private CancellationTokenSource cts;
+    private TcpListener listener;
+    private ImageCodecInfo encodec;
+    private EncoderParameters encoderParameters;
+    private readonly List<RemoteInfo> tcpClients = new List<RemoteInfo>();
+    private DesktopCaptureManager desktopCapture = new DesktopCaptureManager();
+    public bool Inited { get; private set; }
+    /// <summary>
+    /// 最多6个
+    /// </summary>
+    private const int maxCpuIDCount = 6;
+    /// <summary>
+    /// 开始的CPUID号
+    /// </summary>
+    private const int startCpuIdIndex = 2;
+
+    /// <summary>
+    /// 最后的CPUID号
+    /// </summary>
+    private int lastCpuIndex = 2;
+
+    /// <summary>
+    /// 图像数据缓存
+    /// </summary>
+
+    private byte[] cacheBuffer;
+
+
+    public void StartMonitorCamera(int cameraPort)
+    {
+        if (this.Inited)
+            return;
+
+        this.StopMonitorCamera();
+
+        if (this.encodec == null)
+            this.encodec = CommonExtensions.GetEncoderInfo("image/jpeg");
+
+        if (this.encoderParameters == null)
+        {
+            // 设置压缩质量
+            this.encoderParameters = new EncoderParameters(1);
+            encoderParameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Compression, 50);
+        }
+
+
+        cts = new CancellationTokenSource();
+
+        //生成一个服务端
+        this.listener = new TcpListener(IPAddress.Any, cameraPort);
+
+        this.listener.Start();
+        new Thread(this.AcceptClientThreadMethod) { IsBackground = true }.Start();
+        //this.listener.BeginAcceptTcpClient(this.AcceptClientMethod, null);
+        //this.CameraManager.OrginBitmapEvent += CameraManager_OrginBitmapEvent;
+        this.desktopCapture.FrameArrived += this.DesktopCapture_FrameArrived;
+        this.desktopCapture.StartCapture(ScreenManagerLibrary.Models.CaptureMode.Auto);
+        this.Inited = true;
+    }
+
+    private void DesktopCapture_FrameArrived(object sender, ModelLibrary.CaptureFrame e)
+    {
+        //发送图片
+        if (this.tcpClients.Count == 0) return;
+        try
+        {
+            using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
+            var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
+            this.cacheBuffer = buffer;
+        }
+        catch (Exception)
+        {
+
+        }
+        finally
+        {
+            e.Dispose();
+        }
+    }
+
+    private void AcceptClientThreadMethod()
+    {
+        while (!this.cts.IsCancellationRequested)
+        {
+            //接收客户端的连接
+            try
+            {
+                var tcpClient = this.listener.AcceptTcpClient();
+                //this.logServer.Info($"接收到客户的连接->[{tcpClient.Client.RemoteEndPoint}]");
+                var index = lastCpuIndex + 1;
+                if (index > maxCpuIDCount)
+                {
+                    index = startCpuIdIndex;
+                }
+                lastCpuIndex = index;
+
+                var info = new RemoteInfo()
+                {
+                    Client = tcpClient,
+                    Stream = tcpClient.GetStream(),
+                    CpuID = index,
+                };
+                this.tcpClients.Add(info);
+                //this.RemoteInfoChanged?.Invoke(this, info.Remote);
+                new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
+                Console.WriteLine($"[{info.Client.Client.RemoteEndPoint}] 已连接...");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"接收客户端出现异常:{ex}");
+            }
+        }
+    }
+
+
+
+    private void ExecuteClientAsync(object state)
+    {
+        var client = state as RemoteInfo;
+        var id = client.CpuID;
+        Trace.WriteLine($"设置ID -> {id}");
+        CommonExtensions.SetCpuID(id);
+        var maxFps = 60;
+        var maxWaitTime = 1000 * 1.0 / maxFps;
+        while (!this.cts.IsCancellationRequested)
+        {
+            if (!client.Client.Connected)
+            {
+                Console.WriteLine($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                break;
+            }
+            if (this.cacheBuffer == null) continue;
+
+            client.Stopwatch.Restart();
+            try
+            {
+                var buffer = this.cacheBuffer;
+                byte[] lengthBytes = BitConverter.GetBytes(buffer.Length);
+                client.Stream.Write(lengthBytes, 0, lengthBytes.Length);
+
+                // 发送图片数据
+                client.Stream.Write(buffer, 0, buffer.Length);
+            }
+            catch (Exception ex)
+            {
+                //this.Log.Fail(ex);
+                Console.WriteLine($"图像服务客户端出现异常:{ex.Message}");
+            }
+            finally
+            {
+
+            }
+            client.Stopwatch.Stop();
+            //强制发送帧率为60fps
+            var waitTime = maxWaitTime - client.Stopwatch.ElapsedMilliseconds - 1;
+            if (waitTime > 0)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(waitTime));
+            }
+            //Trace.WriteLine($"从图像获取到发送完成耗时 -> {client.Stopwatch.ElapsedMilliseconds} ms, 线程ID -> {Thread.CurrentThread.ManagedThreadId}");
+
+        }
+        this.tcpClients.Remove(client);
+    }
+
+
+    //[Route(nameof(StopMonitorCamera), "停止图像监控", Method = HttpMethod.POST)]
+    public void StopMonitorCamera()
+    {
+        // this.CameraManager.OrginBitmapEvent -= CameraManager_OrginBitmapEvent;
+        cts?.Cancel();
+
+        foreach (var item in this.tcpClients)
+        {
+            try
+            {
+                item.Client.Close();
+                item.Client.Dispose();
+            }
+            catch (Exception)
+            {
+
+            }
+        }
+        this.tcpClients.Clear();
+        if (this.listener != null)
+        {
+            try
+            {
+                this.listener.Stop();
+            }
+            catch
+            {
+
+            }
+        }
+        this.desktopCapture?.StopCapture();
+        this.Inited = false;
+    }
+
+
+
+}
