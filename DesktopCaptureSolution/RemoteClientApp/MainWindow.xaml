@@ -1,0 +1,89 @@
+﻿<Window x:Class="RemoteClientApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:g="clr-namespace:GeneralTool.CoreLibrary.WPFHelper.WPFControls;assembly=GeneralTool.CoreLibrary"
+        xmlns:local="clr-namespace:RemoteClientApp"
+        mc:Ignorable="d"
+        Title="MainWindow"
+        Height="450"
+        Width="800">
+    <Window.Resources>
+        <Style TargetType="TextBlock">
+            <Setter Property="Margin"
+                    Value="5" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Margin"
+                    Value="5" />
+            <Setter Property="Height"
+                    Value="30" />
+            <Setter Property="VerticalAlignment"
+                    Value="Center" />
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Margin"
+                    Value="5" />
+            <Setter Property="Padding"
+                    Value="10 5" />
+            <Setter Property="Cursor"
+                    Value="Hand" />
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Margin"
+                    Value="5" />
+            <Setter Property="VerticalContentAlignment"
+                    Value="Center" />
+            <Setter Property="BorderThickness"
+                    Value="0 0 0 1" />
+        </Style>
+    </Window.Resources>
+    <DockPanel>
+
+        <WrapPanel Orientation="Horizontal"
+                   DockPanel.Dock="Bottom">
+            <WrapPanel Orientation="Horizontal"
+                       x:Name="SettingWrapPanel">
+
+                <TextBlock Text="连接IP:" />
+                <TextBox x:Name="IPTxt" Width="120" Text="127.0.0.1"/>
+
+                <TextBlock Text="连接画面端口:" />
+                <g:NumericControl x:Name="PortImgListenValue"
+                                  Min="1000"
+                                  Max="65535"
+                                  Value="11211"
+                                  Margin="5"
+                                  Height="25" />
+
+                <TextBlock Text="连接控制端口:" />
+                <g:NumericControl x:Name="PortControlListenValue"
+                                  Min="1000"
+                                  Max="65535"
+                                  Value="11212"
+                                  Margin="5"
+                                  Height="25" />
+            </WrapPanel>
+
+            <Button Content="连接设备"
+                    x:Name="CaptureButton"
+                    Click="CaptureMethod"/>
+        </WrapPanel>
+
+        <g:ImageViewControl x:Name="DesktopImage"
+                            ToolExpanderVisibility="Collapsed" 
+                            CanMoveImage="True"
+                            CanImageDraw="True"
+                            ImageMouseDownEvent="DesktopImage_ImageMouseDownEvent"
+                            ImageMouseMoveEvent="DesktopImage_ImageMouseMoveEvent"
+                            ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"/>
+    </DockPanel>
+</Window>

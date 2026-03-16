@@ -14,6 +14,8 @@ public class GDICapture : IDesktopCapture
     private Task task;
     private bool disposedValue;
 
+    public Size CurrentSize { get; set; }
+
     /// <summary>
     /// 新帧到达事件
     /// </summary>
@@ -97,6 +99,7 @@ public class GDICapture : IDesktopCapture
             int totalBytes = width * height * 4;
             IntPtr dataFrame = Marshal.AllocHGlobal(totalBytes);
 
+            this.CurrentSize = new Size(width, height);
             // 从兼容位图获取 DIB 数据（直接填充 dataFrame）
             int scanLines = Win32API.GetDIBits(windowDc, compatibleBitmap, 0, (uint)height, dataFrame, ref bmi, 0);
             if (scanLines == 0)

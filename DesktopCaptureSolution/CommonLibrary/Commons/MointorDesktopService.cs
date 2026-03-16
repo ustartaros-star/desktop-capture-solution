@@ -4,13 +4,17 @@ using System.Drawing.Imaging;
 using System.Net;
 using System.Net.Sockets;
 
-using ConsoleServer.Models;
+using CommonLibrary.Models;
+
+using GeneralTool.CoreLibrary.Interfaces;
+using GeneralTool.CoreLibrary.Logs;
 
 using ScreenManagerLibrary;
+using ScreenManagerLibrary.Models;
 
-namespace ConsoleServer.Commons;
+namespace CommonLibrary.Commons;
 
-public class CameraService
+public class MointorDesktopService
 {
     private CancellationTokenSource cts;
     private TcpListener listener;
@@ -19,6 +23,8 @@ public class CameraService
     private readonly List<RemoteInfo> tcpClients = new List<RemoteInfo>();
     private DesktopCaptureManager desktopCapture = new DesktopCaptureManager();
     public bool Inited { get; private set; }
+
+    private readonly ILog log;
     /// <summary>
     /// 最多6个
     /// </summary>
@@ -39,8 +45,14 @@ public class CameraService
 
     private byte[] cacheBuffer;
 
+    public MointorDesktopService(ILog log = null)
+    {
+        log ??= new ConsoleLogInfo();
 
-    public void StartMonitorCamera(int cameraPort)
+        this.log = log;
+    }
+
+    public void StartMonitorCamera(int cameraPort, CaptureMode mode = CaptureMode.Auto)
     {
         if (this.Inited)
             return;
@@ -68,8 +80,9 @@ public class CameraService
         //this.listener.BeginAcceptTcpClient(this.AcceptClientMethod, null);
         //this.CameraManager.OrginBitmapEvent += CameraManager_OrginBitmapEvent;
         this.desktopCapture.FrameArrived += this.DesktopCapture_FrameArrived;
-        this.desktopCapture.StartCapture(ScreenManagerLibrary.Models.CaptureMode.Auto);
+        this.desktopCapture.StartCapture(mode);
         this.Inited = true;
+        this.log.Info("StartMonitorCamera success");
     }
 
     private void DesktopCapture_FrameArrived(object sender, ModelLibrary.CaptureFrame e)
@@ -115,18 +128,37 @@ public class CameraService
                     CpuID = index,
                 };
                 this.tcpClients.Add(info);
-                //this.RemoteInfoChanged?.Invoke(this, info.Remote);
+
+                //向客户端发送尺寸信息
+                this.SendDesktopSize(info);
+
                 new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
-                Console.WriteLine($"[{info.Client.Client.RemoteEndPoint}] 已连接...");
+                this.log.Info($"[{info.Client.Client.RemoteEndPoint}] 已连接...");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"接收客户端出现异常:{ex}");
+                this.log.Error($"接收客户端出现异常:{ex}");
             }
         }
     }
 
+    private void SendDesktopSize(RemoteInfo info)
+    {
+        var size = this.desktopCapture.CaptureSize;
+        byte[] xBuf = BitConverter.GetBytes(size.Width);
+        byte[] yBuf = BitConverter.GetBytes(size.Height);
 
+        // 创建目标数组
+        byte[] result = new byte[xBuf.Length + yBuf.Length];
+
+        // 复制数据
+        Buffer.BlockCopy(xBuf, 0, result, 0, xBuf.Length);
+        Buffer.BlockCopy(yBuf, 0, result, xBuf.Length, yBuf.Length);
+
+        var lenBuf = BitConverter.GetBytes(result.Length);
+        info.Stream.Write(lenBuf);
+        info.Stream.Write(result);
+    }
 
     private void ExecuteClientAsync(object state)
     {
@@ -140,7 +172,7 @@ public class CameraService
         {
             if (!client.Client.Connected)
             {
-                Console.WriteLine($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                this.log.Info($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
                 break;
             }
             if (this.cacheBuffer == null) continue;
@@ -158,7 +190,7 @@ public class CameraService
             catch (Exception ex)
             {
                 //this.Log.Fail(ex);
-                Console.WriteLine($"图像服务客户端出现异常:{ex.Message}");
+                this.log.Error($"图像服务客户端出现异常:{ex.Message}");
             }
             finally
             {

@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>disable</Nullable>
+		<UseWPF>true</UseWPF>
+		<UseWindowsForms>true</UseWindowsForms>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\ScreenManagerLibrary\ScreenManagerLibrary.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Reference Include="GeneralTool.CoreLibrary">
+			<HintPath>..\Dlls\GeneralTool.CoreLibrary.dll</HintPath>
+		</Reference>
+	</ItemGroup>
+
+</Project>

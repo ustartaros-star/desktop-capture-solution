@@ -20,4 +20,8 @@ public interface IDesktopCapture : IDisposable
     /// </summary>
     void StopCapture();
 
+    /// <summary>
+    /// 当前图像尺寸
+    /// </summary>
+     System.Drawing.Size CurrentSize { get; set; }
 }

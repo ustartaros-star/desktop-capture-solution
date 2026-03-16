@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Drawing;
+using System.Text;
 
 using DXGIScreenCaptureLibrary;
 
@@ -25,7 +26,14 @@ public class DesktopCaptureManager
     /// </summary>
     public event EventHandler<CaptureFrame> FrameArrived;
 
-
+    public Size CaptureSize
+    {
+        get
+        {
+            if (this.desktopCapture == null) return default;
+            return this.desktopCapture.CurrentSize;
+        }
+    }
     private void InitMode(CaptureMode mode)
     {
         switch (mode)

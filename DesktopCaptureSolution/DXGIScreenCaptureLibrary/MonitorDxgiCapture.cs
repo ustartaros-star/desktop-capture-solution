@@ -104,6 +104,7 @@ public class MonitorDxgiCapture : IDesktopCapture
 
             var len = size.Width * size.Height * 4;
 
+            this.CurrentSize = size;
 
             //var data = new byte[len];
             //Marshal.Copy(desktopSource.DataPointer, data, 0, len);
@@ -234,6 +235,7 @@ public class MonitorDxgiCapture : IDesktopCapture
     /// 捕获源大小
     /// </summary>
     public Size SourceSize { get; }
+    public Size CurrentSize { get; set; }
 
     #endregion
 

@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Net.Sockets;
 
-namespace ConsoleServer.Models;
+namespace CommonLibrary.Models;
 
 public class RemoteInfo
 {

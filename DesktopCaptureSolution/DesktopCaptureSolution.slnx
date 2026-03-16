@@ -5,7 +5,10 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Apps/">
+    <Project Path="CommonLibrary/CommonLibrary.csproj" Id="f2a841cd-d617-4d90-b678-428b48a8b1e4" />
     <Project Path="ConsoleServer/ConsoleServer.csproj" Id="9df19073-2465-40fd-a218-3ae94cc69832" />
+    <Project Path="DesktopRemoteServerApp/DesktopRemoteServerApp.csproj" Id="3e677b3b-2b64-413d-aeb3-e8a9a21e65de" />
+    <Project Path="RemoteClientApp/RemoteClientApp.csproj" Id="72a8ba95-f9cb-454b-bbf5-08ce13180fd2" />
   </Folder>
   <Folder Name="/Demos/">
     <Project Path="WinFormsAppDemo/WinFormsAppDemo.csproj" />

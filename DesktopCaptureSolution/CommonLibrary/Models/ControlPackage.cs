@@ -1,0 +1,59 @@
+﻿using System.Drawing;
+
+using GeneralTool.CoreLibrary.Extensions;
+
+namespace CommonLibrary.Models
+{
+    public enum ControlMode
+    {
+        Mouse,
+        Keyboard
+    }
+
+    public enum MouseMode
+    {
+        LeftDown,
+        MiddleDown,
+        RightDown,
+        Move,
+        LeftUp,
+        RightUp,
+        MiddleUp,
+    }
+
+    public record MouseInfo(MouseMode MouseMode, Point Point);
+
+    public class ControlPackage
+    {
+        /// <summary>
+        /// 控制类型
+        /// </summary>
+        public ControlMode ControlMode { get; set; }
+
+       public MouseInfo MouseInfo { get; set; }
+        public ControlPackage(byte[] datas)
+        {
+            this.ControlMode = (ControlMode)datas[0];
+
+            switch (this.ControlMode)
+            {
+                case ControlMode.Mouse:
+                    var mouseMode = (MouseMode)datas[1];
+
+                    var x = BitConverter.ToInt32(datas, 2);
+                    var y = BitConverter.ToInt32(datas, 6);
+
+                    var point = new Point(x, y);
+
+                    this.MouseInfo = new MouseInfo(mouseMode,point);
+                    break;
+                case ControlMode.Keyboard:
+                    break;
+                default:
+                    break;
+            }
+        }
+
+
+    }
+}

@@ -1,7 +1,8 @@
-﻿using ConsoleServer.Commons;
+﻿
+using CommonLibrary.Commons;
 
 Console.WriteLine("Hello, World!");
-var monitor = new CameraService();
+var monitor = new MointorService();
 monitor.StartMonitorCamera(11211);
 
 Console.WriteLine("Server is running, press any key to exit...");

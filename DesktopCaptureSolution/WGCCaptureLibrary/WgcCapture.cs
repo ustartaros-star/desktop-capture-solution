@@ -116,6 +116,7 @@ namespace WGCCaptureLibrary
                     size = new Size(CaptureSize.Width, CaptureSize.Height);
                 }
 
+                this.CurrentSize = size;
                 var length = size.Width * size.Height * bytesPerPixel;
 
                 var dataPtr = Marshal.AllocHGlobal(length);
@@ -144,6 +145,7 @@ namespace WGCCaptureLibrary
         ///  捕获图像大小,默认为捕获源大小
         /// </summary>
         public Size CaptureSize { get; set; }
+        public Size CurrentSize { get; set; }
 
         /// <summary>
         /// 新帧到达事件
