@@ -23,19 +23,7 @@ namespace RemoteClientApp
         private bool connected;
         private bool canMouse;
 
-        private List<Keys> modifyKeys = new List<Keys>()
-        {
-            Keys.LWin,
-            Keys.RWin,
-            Keys.Control,
-            Keys.LControlKey,
-            Keys.RControlKey,
-            Keys.Alt,
-            Keys.Shift,
-            Keys.ShiftKey,
-            Keys.LShiftKey,
-            Keys.RShiftKey,
-        };
+       
         public MainWindow()
         {
             InitializeComponent();
@@ -43,10 +31,9 @@ namespace RemoteClientApp
             this.DesktopImage.KeyDown += this.DesktopImage_KeyDown;
             this.DesktopImage.KeyUp += this.DesktopImage_KeyUp;
         }
-
         private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
         {
-            // 处理你的UI逻辑（比如Ctrl启用绘制）
+            // UI逻辑（可根据需要决定是否在重复时执行）
             if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
             {
                 this.canMouse = false;
@@ -55,29 +42,30 @@ namespace RemoteClientApp
                 this.DesktopImage.CanMoveImage = true;
             }
 
-            // 转发按键按下事件（包括修饰键）
-            System.Windows.Forms.Keys winFormsKey =
-                (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
-
-            this.client.Keyboard(winFormsKey, 0);  // 0 = 按下
+            //// 仅当不是重复按下时才转发按键按下事件
+            //if (!e.IsRepeat)
+            //{
+            //    System.Windows.Forms.Keys winFormsKey =
+            //        (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+            //    this.client.Keyboard(winFormsKey, 0);  // 0 = 按下
+            //}
         }
 
         private void DesktopImage_KeyUp(object sender, KeyEventArgs e)
         {
-            // 处理UI逻辑
-            if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
-            {
-                this.canMouse = true;
-                this.DesktopImage.CanImageDraw = false;
-                this.DesktopImage.CanMouseWheel = false;
-                this.DesktopImage.CanMoveImage = false;
-            }
+            //// UI逻辑
+            //if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
+            //{
+            //    this.canMouse = true;
+            //    this.DesktopImage.CanImageDraw = false;
+            //    this.DesktopImage.CanMouseWheel = false;
+            //    this.DesktopImage.CanMoveImage = false;
+            //}
 
-            // 转发按键抬起事件（包括修饰键）
-            System.Windows.Forms.Keys winFormsKey =
-                (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
-            if (modifyKeys.Contains(winFormsKey))
-                this.client.Keyboard(winFormsKey, 1);  // 1 = 抬起
+            //// 转发所有按键抬起事件（不再判断modifyKeys）
+            //System.Windows.Forms.Keys winFormsKey =
+            //    (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+            //this.client.Keyboard(winFormsKey, 1);  // 1 = 抬起
         }
 
 
