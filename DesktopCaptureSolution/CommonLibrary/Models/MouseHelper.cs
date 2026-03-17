@@ -164,9 +164,7 @@ public static class MouseHelper
 
     static MouseHelper()
     {
-        VirtualScreenSize = new Size(
-            (int)SystemParameters.VirtualScreenWidth,
-            (int)SystemParameters.VirtualScreenHeight);
+
     }
 
     public static void MouseEvent(MouseInfo info)
@@ -182,8 +180,23 @@ public static class MouseHelper
         //mi.dx = (int)(physicalX * 65535 / VirtualScreenSize.Width);
         //mi.dy = (int)(physicalY * 65535 / VirtualScreenSize.Height);
 
-        mi.dx = (int)(info.Point.X * 65535 / VirtualScreenSize.Width);
-        mi.dy = (int)(info.Point.Y * 65535 / VirtualScreenSize.Height);
+        //缩放分辨率
+        VirtualScreenSize = new Size(
+           (int)SystemParameters.VirtualScreenWidth,
+           (int)SystemParameters.VirtualScreenHeight);
+
+        //真实分辨率
+
+        var pyhcisSize = System.Windows.Forms.Screen.PrimaryScreen.Bounds.Size;
+
+        //将坐标缩放到缩放图中
+        var px = info.Point.X * (VirtualScreenSize.Width * 1.0 / pyhcisSize.Width);
+        var py = info.Point.Y * (VirtualScreenSize.Height * 1.0 / pyhcisSize.Height);
+
+
+
+        mi.dx = (int)(px * 65535 / VirtualScreenSize.Width);
+        mi.dy = (int)(py * 65535 / VirtualScreenSize.Height);
         if (info.MouseMode == MouseMode.Wheel)
             mi.mouseData = (uint)info.Point.X; // 用于滚轮
         mi.dwFlags = MOUSEEVENTF_ABSOLUTE | GetFlag(info.MouseMode);
