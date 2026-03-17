@@ -29,7 +29,7 @@ namespace CommonLibrary.Commons
                                 MouseHelper.MouseEvent(pack.MouseInfo);
                                 break;
                             case ControlMode.Keyboard:
-                                KeyboardHelper.SendKey(pack.KeyInfo);
+                                KeyboardHelper.Key(pack.KeyInfo);
                                 break;
                         }
                     }

@@ -209,7 +209,8 @@ public class MointorDesktopService
             //Trace.WriteLine($"从图像获取到发送完成耗时 -> {client.Stopwatch.ElapsedMilliseconds} ms, 线程ID -> {Thread.CurrentThread.ManagedThreadId}");
 
         }
-        this.tcpClients.Remove(client);
+        if (this.tcpClients.Count > 0)
+            this.tcpClients.Remove(client);
     }
 
 
