@@ -54,7 +54,11 @@
                        x:Name="SettingWrapPanel">
 
                 <TextBlock Text="连接IP:" />
-                <TextBox x:Name="IPTxt" Width="120" Text="192.168.31.220"/>
+                <TextBox x:Name="IPTxt"
+                         Width="120"
+                         Text="192.168.31.220"
+                         KeyDown="TxtKeyDown"
+                         KeyUp="TxtKeyUp" />
 
                 <TextBlock Text="连接画面端口:" />
                 <g:NumericControl x:Name="PortImgListenValue"

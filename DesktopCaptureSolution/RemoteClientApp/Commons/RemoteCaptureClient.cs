@@ -23,6 +23,7 @@ public class RemoteCaptureClient
     private CancellationTokenSource cts;
     private Thread showImgThread;
     private Thread loadImgThread;
+    public event EventHandler LostConnectedEvent;
 
     public async void Start(string ip, int port)
     {
@@ -91,7 +92,7 @@ public class RemoteCaptureClient
             }
             catch (Exception)
             {
-
+                break;
             }
             finally
             {
@@ -100,6 +101,8 @@ public class RemoteCaptureClient
 
             this.buffer = null;
         }
+
+
     }
 
     private void LoadImageAsync()
@@ -107,10 +110,10 @@ public class RemoteCaptureClient
         this.rec_start_time = DateTime.Now;
         while (!this.cts.IsCancellationRequested)
         {
-           
+
             // 处理接收到的数据，这里简单保存为文件
             try
-            { 
+            {
                 // 接收数据长度（假设长度用 4 字节的整数表示）
                 byte[] lengthBuffer = this.stream.ReadBytes(4);
 
@@ -138,9 +141,12 @@ public class RemoteCaptureClient
             }
             catch
             {
-
+                break;
             }
         }
+
+        this.LostConnectedEvent?.Invoke(this, EventArgs.Empty);
+        this.cts?.Cancel();
     }
 
 
