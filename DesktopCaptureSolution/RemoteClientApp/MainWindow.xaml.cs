@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -16,11 +17,36 @@ namespace RemoteClientApp
     /// </summary>
     public partial class MainWindow : Window
     {
-        private RemoteClient client = new();
+        private readonly RemoteClient client = new();
+        private bool connected;
+        private bool canMouse;
         public MainWindow()
         {
             InitializeComponent();
             this.client.CaptureFrameEvent += this.Client_CaptureFrameEvent;
+            this.DesktopImage.KeyDown += this.DesktopImage_KeyDown;
+            this.DesktopImage.KeyUp += this.DesktopImage_KeyUp;
+        }
+
+        private void DesktopImage_KeyUp(object sender, KeyEventArgs e)
+        {
+            this.canMouse = true;
+            //恢复缩放平移等
+            this.DesktopImage.CanImageDraw = false;
+            this.DesktopImage.CanMouseWheel = false;
+            this.DesktopImage.CanMoveImage = false;
+        }
+
+        private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
+            {
+                this.canMouse = false;
+                //恢复缩放平移等
+                this.DesktopImage.CanImageDraw = true;
+                this.DesktopImage.CanMouseWheel = true;
+                this.DesktopImage.CanMoveImage = true;
+            }
         }
 
         private void Client_CaptureFrameEvent(object sender, Models.CaptureFrame e)
@@ -46,7 +72,7 @@ namespace RemoteClientApp
                 }
                 finally
                 {
-
+                    Thread.Sleep(10);
                 }
             });
         }
@@ -62,19 +88,26 @@ namespace RemoteClientApp
                 this.client.Start(ip, imgPort, controlPort);
                 this.SettingWrapPanel.IsEnabled = false;
                 this.CaptureButton.Content = "断开设备";
+                this.connected = true;
+                this.canMouse = true;
             }
             else
             {
                 this.client.Stop();
                 this.SettingWrapPanel.IsEnabled = true;
                 this.CaptureButton.Content = "连接设备";
+                this.connected = false;
+                this.canMouse = false;
             }
         }
 
 
-      
+        private MouseInfo prevDownInfo;
         private void DesktopImage_ImageMouseDownEvent(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
+            if (!canMouse) return;
+
+            if (!this.connected) return;
             var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
             var info = new MouseInfo(MouseMode.LeftDown, point);
             if (e.LeftButton == System.Windows.Input.MouseButtonState.Pressed)
@@ -89,11 +122,14 @@ namespace RemoteClientApp
             {
                 info.MouseMode = MouseMode.MiddleDown;
             }
+            this.prevDownInfo = info;
             this.client.Mouse(info);
         }
 
         private void DesktopImage_ImageMouseMoveEvent(GeneralTool.CoreLibrary.Models.ImageMouseEventArgs obj)
         {
+            if (!canMouse) return;
+            if (!this.connected) return;
             var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
             var info = new MouseInfo(MouseMode.Move, point);
             this.client.Mouse(info);
@@ -101,33 +137,59 @@ namespace RemoteClientApp
 
         private void DesktopImage_ImageMouseUpEvent(GeneralTool.CoreLibrary.Models.ImageMouseEventArgs e)
         {
+            if (!canMouse) return;
+
+            if (!this.connected) return;
             var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
             var info = new MouseInfo(MouseMode.LeftUp, point);
-            if (e.LeftButton == System.Windows.Input.MouseButtonState.Released)
+            if (this.prevDownInfo != null)
             {
-                info.MouseMode = MouseMode.LeftUp;
+                switch (this.prevDownInfo.MouseMode)
+                {
+                    case MouseMode.LeftDown:
+                        info.MouseMode = MouseMode.LeftUp;
+                        break;
+                    case MouseMode.MiddleDown:
+                        info.MouseMode = MouseMode.MiddleUp;
+                        break;
+                    case MouseMode.RightDown:
+                        info.MouseMode = MouseMode.RightUp;
+                        break;
+
+                }
             }
-            else if (e.RightButton == System.Windows.Input.MouseButtonState.Released)
+            else
             {
-                info.MouseMode = MouseMode.RightUp;
+                if (e.LeftButton == System.Windows.Input.MouseButtonState.Released)
+                {
+                    info.MouseMode = MouseMode.LeftUp;
+                }
+                else if (e.RightButton == System.Windows.Input.MouseButtonState.Released)
+                {
+                    info.MouseMode = MouseMode.RightUp;
+                }
+                else if (e.MiddleButton == System.Windows.Input.MouseButtonState.Released)
+                {
+                    info.MouseMode = MouseMode.MiddleUp;
+                }
             }
-            else if (e.MiddleButton == System.Windows.Input.MouseButtonState.Released)
-            {
-                info.MouseMode = MouseMode.MiddleUp;
-            }
+
             this.client.Mouse(info);
         }
 
         private void DesktopImage_MouseWheelScaleEvent(object sender, GeneralTool.CoreLibrary.Models.ImageScaleEventArgs e)
         {
-           
+            if (!canMouse) return;
+            if (!this.connected) return;
+            var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
+            var info = new MouseInfo(MouseMode.Wheel, new System.Drawing.Point(e.ScaleValue.ToInt32(), 0));
+            this.client.Mouse(info);
+            e.Handled = true;
         }
 
         private void DesktopImage_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
         {
-            var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
-            var info = new MouseInfo(MouseMode.Wheel, new System.Drawing.Point(e.Delta,0));
-            this.client.Mouse(info);
+            
         }
     }
 }

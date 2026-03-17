@@ -54,7 +54,7 @@
                        x:Name="SettingWrapPanel">
 
                 <TextBlock Text="连接IP:" />
-                <TextBox x:Name="IPTxt" Width="120" Text="127.0.0.1"/>
+                <TextBox x:Name="IPTxt" Width="120" Text="192.168.31.220"/>
 
                 <TextBlock Text="连接画面端口:" />
                 <g:NumericControl x:Name="PortImgListenValue"
@@ -86,7 +86,8 @@
                             ImageMouseDownEvent="DesktopImage_ImageMouseDownEvent"
                             ImageMouseMoveEvent="DesktopImage_ImageMouseMoveEvent"
                             ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"
-                            MouseWheel="DesktopImage_MouseWheel"/>
+                            PreviewMouseWheel="DesktopImage_MouseWheel"
+                            MouseWheelScaleEvent="DesktopImage_MouseWheelScaleEvent"/>
 
     </DockPanel>
 </Window>
