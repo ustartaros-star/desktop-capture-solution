@@ -32,6 +32,7 @@ public class KeyboardHelper
 
     internal static void Key(KeyInfo keyInfo)
     {
+        if (keyInfo == null) return;
         keybd_event(keyInfo.Key, 0, keyInfo.DownOrUp, 0);
     }
 }

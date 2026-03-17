@@ -99,6 +99,7 @@ internal class MouseHelper
 
     public static void MouseEvent(MouseInfo info)
     {
+        if (info == null) return;
         var x = info.Point.X * 65536 / DesktopSize.Width;
         var y = info.Point.Y * 65536 / DesktopSize.Height;
         switch (info.MouseMode)
