@@ -100,6 +100,8 @@
 //    public static void MouseEvent(MouseInfo info)
 //    {
 //        if (info == null) return;
+//        //var x = info.Point.X * 65536 / DesktopSize.Width;
+//        //var y = info.Point.Y * 65536 / DesktopSize.Height;
 //        var x = info.Point.X * 65536 / DesktopSize.Width;
 //        var y = info.Point.Y * 65536 / DesktopSize.Height;
 //        switch (info.MouseMode)
@@ -147,12 +149,6 @@ public static class MouseHelper
     [DllImport("user32.dll")]
     private static extern uint SendInput(uint nInputs, INPUT[] pInputs, int cbSize);
 
-    [DllImport("user32.dll")]
-    private static extern bool GetPhysicalCursorPos(out POINT lpPoint);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct POINT { public int X; public int Y; }
-
     private const int INPUT_MOUSE = 0;
     private const int MOUSEEVENTF_MOVE = 0x0001;
     private const int MOUSEEVENTF_LEFTDOWN = 0x0002;
@@ -178,45 +174,34 @@ public static class MouseHelper
         var input = new INPUT { type = INPUT_MOUSE };
         var mi = new MOUSEINPUT();
 
-        // 计算绝对坐标（0~65535）
-        int absX = (int)(info.Point.X * 65535);
-        int absY = (int)(info.Point.Y * 65535);
-        mi.dx = absX;
-        mi.dy = absY;
-        mi.mouseData = 0;
-        mi.dwFlags = MOUSEEVENTF_ABSOLUTE; // 使用绝对坐标
+        // 如果 info 中包含标准化坐标（0~1），则转换为物理像素
+        double physicalX = info.Point.X * VirtualScreenSize.Width;
+        double physicalY = info.Point.Y * VirtualScreenSize.Height;
 
-        switch (info.MouseMode)
-        {
-            case MouseMode.Move:
-                mi.dwFlags |= MOUSEEVENTF_MOVE;
-                break;
-            case MouseMode.LeftDown:
-                mi.dwFlags |= MOUSEEVENTF_LEFTDOWN;
-                break;
-            case MouseMode.LeftUp:
-                mi.dwFlags |= MOUSEEVENTF_LEFTUP;
-                break;
-            case MouseMode.RightUp:
-                mi.dwFlags |= MOUSEEVENTF_RIGHTUP;
-                break;
-            case MouseMode.RightDown:
-                mi.dwFlags |= MOUSEEVENTF_RIGHTDOWN;
-                break;
-            case MouseMode.MiddleUp:
-                mi.dwFlags |= MOUSEEVENTF_MIDDLEUP;
-                break;
-            case MouseMode.MiddleDown:
-                mi.dwFlags |= MOUSEEVENTF_MIDDLEDOWN;
-                break;
-            case MouseMode.Wheel:
-                mi.dwFlags |= MOUSEEVENTF_WHEEL;
-                mi.mouseData = (uint)info.Point.X; // 假设 WheelDelta 存在
-                break;
-        }
+        // 转换为绝对坐标 0~65535
+        mi.dx = (int)(physicalX * 65535 / VirtualScreenSize.Width);
+        mi.dy = (int)(physicalY * 65535 / VirtualScreenSize.Height);
+        mi.mouseData = (uint)info.Point.X; // 用于滚轮
+        mi.dwFlags = MOUSEEVENTF_ABSOLUTE | GetFlag(info.MouseMode);
 
         input.mi = mi;
         SendInput(1, new[] { input }, Marshal.SizeOf(typeof(INPUT)));
+    }
+
+    private static uint GetFlag(MouseMode mode)
+    {
+        switch (mode)
+        {
+            case MouseMode.Move: return MOUSEEVENTF_MOVE;
+            case MouseMode.LeftDown: return MOUSEEVENTF_LEFTDOWN;
+            case MouseMode.LeftUp: return MOUSEEVENTF_LEFTUP;
+            case MouseMode.RightDown: return MOUSEEVENTF_RIGHTDOWN;
+            case MouseMode.RightUp: return MOUSEEVENTF_RIGHTUP;
+            case MouseMode.MiddleDown: return MOUSEEVENTF_MIDDLEDOWN;
+            case MouseMode.MiddleUp: return MOUSEEVENTF_MIDDLEUP;
+            case MouseMode.Wheel: return MOUSEEVENTF_WHEEL;
+            default: return 0;
+        }
     }
 }
 
