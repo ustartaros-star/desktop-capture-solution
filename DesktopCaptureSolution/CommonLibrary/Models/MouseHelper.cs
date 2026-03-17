@@ -174,14 +174,18 @@ public static class MouseHelper
         var input = new INPUT { type = INPUT_MOUSE };
         var mi = new MOUSEINPUT();
 
-        // 如果 info 中包含标准化坐标（0~1），则转换为物理像素
-        double physicalX = info.Point.X * VirtualScreenSize.Width;
-        double physicalY = info.Point.Y * VirtualScreenSize.Height;
+        //// 如果 info 中包含标准化坐标（0~1），则转换为物理像素
+        //double physicalX = info.Point.X * VirtualScreenSize.Width;
+        //double physicalY = info.Point.Y * VirtualScreenSize.Height;
 
-        // 转换为绝对坐标 0~65535
-        mi.dx = (int)(physicalX * 65535 / VirtualScreenSize.Width);
-        mi.dy = (int)(physicalY * 65535 / VirtualScreenSize.Height);
-        mi.mouseData = (uint)info.Point.X; // 用于滚轮
+        //// 转换为绝对坐标 0~65535
+        //mi.dx = (int)(physicalX * 65535 / VirtualScreenSize.Width);
+        //mi.dy = (int)(physicalY * 65535 / VirtualScreenSize.Height);
+
+        mi.dx = (int)(info.Point.X * 65535 / VirtualScreenSize.Width);
+        mi.dy = (int)(info.Point.Y * 65535 / VirtualScreenSize.Height);
+        if (info.MouseMode == MouseMode.Wheel)
+            mi.mouseData = (uint)info.Point.X; // 用于滚轮
         mi.dwFlags = MOUSEEVENTF_ABSOLUTE | GetFlag(info.MouseMode);
 
         input.mi = mi;
