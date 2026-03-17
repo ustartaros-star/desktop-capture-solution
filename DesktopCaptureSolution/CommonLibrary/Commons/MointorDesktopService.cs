@@ -75,7 +75,7 @@ public class MointorDesktopService
         //生成一个服务端
         this.listener = new TcpListener(IPAddress.Any, cameraPort);
 
-        this.listener.Start();
+        this.listener.Start();  
         new Thread(this.AcceptClientThreadMethod) { IsBackground = true }.Start();
         //this.listener.BeginAcceptTcpClient(this.AcceptClientMethod, null);
         //this.CameraManager.OrginBitmapEvent += CameraManager_OrginBitmapEvent;
@@ -95,12 +95,12 @@ public class MointorDesktopService
                 using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
                 var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
                 this.cacheBuffer = buffer;
-            }
+            }   
 
         }
         catch (Exception)
         {
-
+            
         }
         finally
         {
@@ -131,7 +131,7 @@ public class MointorDesktopService
                     CpuID = index,
                 };
                 this.tcpClients.Add(info);
-
+                
                 //向客户端发送尺寸信息
                 this.SendDesktopSize(info);
 
