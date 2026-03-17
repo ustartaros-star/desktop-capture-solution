@@ -102,6 +102,12 @@ public class DesktopCaptureManager
 
     public void StopCapture()
     {
-        this.desktopCapture?.StopCapture();
+        if (this.desktopCapture != null)
+        {
+            this.desktopCapture.StopCapture();
+
+            this.desktopCapture.FrameArrived -= this.DesktopCapture_FrameArrived;
+        }
+       
     }
 }
