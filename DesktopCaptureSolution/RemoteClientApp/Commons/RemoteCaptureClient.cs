@@ -23,11 +23,16 @@ public class RemoteCaptureClient
     private int show_frame_count;
     private byte[] buffer;
     public event EventHandler<byte[]> FrameEvent;
+    private CancellationTokenSource cts;
+    private Thread showImgThread;
+    private Thread loadImgThread;
 
     public async void Start(string ip, int port)
     {
         try
         {
+            this.Close();
+            this.cts = new CancellationTokenSource();
             //先开启图像服务
             this.client = new TcpClient();
             // 将域名解析为 IP 地址
@@ -38,8 +43,11 @@ public class RemoteCaptureClient
 
             //获取尺寸
             this.LoadSize();
-            new Thread(this.ShowImageMethod) { IsBackground = true }.Start();
-            _ = Task.Run(this.LoadImageAsync);
+            this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
+            this.showImgThread.Start();
+
+            this.loadImgThread = new Thread(this.LoadImageAsync) { IsBackground = true };
+            this.loadImgThread.Start();
         }
         catch (Exception ex)
         {
@@ -52,7 +60,7 @@ public class RemoteCaptureClient
     {
         var lenBuf = this.stream.ReadBytes(4);
         var len = BitConverter.ToInt32(lenBuf, 0);
-        var packBuf= this.stream.ReadBytes(len);
+        var packBuf = this.stream.ReadBytes(len);
         var x = BitConverter.ToInt32(packBuf, 0);
         var y = BitConverter.ToInt32(packBuf, 4);
 
@@ -74,7 +82,7 @@ public class RemoteCaptureClient
     private void ShowImageMethod()
     {
         this.show_start_time = DateTime.Now;
-        while (true)
+        while (!this.cts.IsCancellationRequested)
         {
             if (this.buffer == null)
             {
@@ -84,6 +92,7 @@ public class RemoteCaptureClient
 
             try
             {
+
                 //var time = DateTime.Now;
                 ////var currentBuf = this.DecompressDeflateAndLoadPng(this.buffer);
                 //var ct = DateTime.Now;
@@ -104,13 +113,13 @@ public class RemoteCaptureClient
         }
     }
 
-    private async Task LoadImageAsync()
+    private void LoadImageAsync()
     {
         this.rec_start_time = DateTime.Now;
-        while (true)
+        while (!this.cts.IsCancellationRequested)
         {
             // 接收数据长度（假设长度用 4 字节的整数表示）
-            byte[] lengthBuffer = await this.ReadAsync(stream, 4);
+            byte[] lengthBuffer = this.stream.ReadBytes(4);
 
             if (lengthBuffer.Length != 4)
             {
@@ -121,10 +130,14 @@ public class RemoteCaptureClient
             }
             int dataLength = BitConverter.ToInt32(lengthBuffer, 0);
 
+            if (dataLength == 0)
+            {
+                break;
+            }
             // 处理接收到的数据，这里简单保存为文件
             try
             {
-                var dataBuffer = await this.ReadAsync(stream, dataLength);
+                var dataBuffer = this.stream.ReadBytes(dataLength);
 
                 //更新帧率
                 this.UpdateRecFrame();
@@ -198,6 +211,7 @@ public class RemoteCaptureClient
     {
         try
         {
+            this.cts.Cancel();
             this.client?.Close();
             this.client?.Dispose();
         }
@@ -205,5 +219,8 @@ public class RemoteCaptureClient
         {
 
         }
+
+        this.loadImgThread?.Join(1000);
+        this.showImgThread?.Join(1000);
     }
 }

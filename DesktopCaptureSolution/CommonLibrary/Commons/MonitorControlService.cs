@@ -26,21 +26,7 @@ namespace CommonLibrary.Commons
         public bool Inited { get; private set; }
 
         private readonly ILog log;
-        /// <summary>
-        /// 最多6个
-        /// </summary>
-        private const int maxCpuIDCount = 6;
-        /// <summary>
-        /// 开始的CPUID号
-        /// </summary>
-        private const int startCpuIdIndex = 2;
-
-        /// <summary>
-        /// 最后的CPUID号
-        /// </summary>
-        private int lastCpuIndex = 2;
-
-
+      
         public MonitorControlService(ILog log = null)
         {
             log ??= new ConsoleLogInfo();
@@ -78,19 +64,11 @@ namespace CommonLibrary.Commons
                 try
                 {
                     var tcpClient = this.listener.AcceptTcpClient();
-                    //this.logServer.Info($"接收到客户的连接->[{tcpClient.Client.RemoteEndPoint}]");
-                    var index = lastCpuIndex + 1;
-                    if (index > maxCpuIDCount)
-                    {
-                        index = startCpuIdIndex;
-                    }
-                    lastCpuIndex = index;
-
+                   
                     var info = new RemoteInfo()
                     {
                         Client = tcpClient,
                         Stream = tcpClient.GetStream(),
-                        CpuID = index,
                     };
                     this.tcpClients.Add(info);
 
@@ -109,11 +87,7 @@ namespace CommonLibrary.Commons
         private void ExecuteClientAsync(object state)
         {
             var client = state as RemoteInfo;
-            var id = client.CpuID;
-            Trace.WriteLine($"设置ID -> {id}");
-            CommonExtensions.SetCpuID(id);
-            var maxFps = 60;
-            var maxWaitTime = 1000 * 1.0 / maxFps;
+          
             while (!this.cts.IsCancellationRequested)
             {
                 if (!client.Client.Connected)
