@@ -59,6 +59,12 @@ public class KeyboardHelper
         }
     }
 
+
+    internal static void SendKey(KeyInfo keyInfo)
+    {
+        SendKey(keyInfo.Key, keyInfo.DownOrUp == 0);
+    }
+
     /// <summary>
     /// 简化的方法，自动处理修饰键状态
     /// </summary>
@@ -106,4 +112,5 @@ public class KeyboardHelper
         SendKey(key, true, modifiers);
         SendKey(key, false, modifiers);
     }
+
 }
