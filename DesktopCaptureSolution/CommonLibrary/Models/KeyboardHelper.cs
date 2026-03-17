@@ -8,7 +8,7 @@ namespace CommonLibrary.Models;
 public class KeyboardHelper
 {
     private const uint KEYEVENTF_KEYDOWN = 0;
-    private const uint KEYEVENTF_KEYUP = 1;
+    private const uint KEYEVENTF_KEYUP = 2;
 
     [DllImport("user32.dll", EntryPoint = "keybd_event", SetLastError = true)]
     public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, uint dwExtraInfo);
