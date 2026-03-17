@@ -54,4 +54,9 @@ internal class RemoteClient
     {
         this.controlClient.SendInfo(info);
     }
+
+    internal void Keyboard(Keys winFormsKey, int downOrUp)
+    {
+        this.controlClient.SendKey(winFormsKey, downOrUp);
+    }
 }

@@ -24,6 +24,8 @@ namespace CommonLibrary.Models
 
     public record MouseInfo(MouseMode MouseMode, Point Point);
 
+    public record KeyInfo(System.Windows.Forms.Keys Key, uint DownOrUp);
+
     public class ControlPackage
     {
         /// <summary>
@@ -31,7 +33,9 @@ namespace CommonLibrary.Models
         /// </summary>
         public ControlMode ControlMode { get; set; }
 
-       public MouseInfo MouseInfo { get; set; }
+        public MouseInfo MouseInfo { get; set; }
+
+        public KeyInfo KeyInfo { get; set; }
         public ControlPackage(byte[] datas)
         {
             this.ControlMode = (ControlMode)datas[0];
@@ -46,9 +50,12 @@ namespace CommonLibrary.Models
 
                     var point = new Point(x, y);
 
-                    this.MouseInfo = new MouseInfo(mouseMode,point);
+                    this.MouseInfo = new MouseInfo(mouseMode, point);
                     break;
                 case ControlMode.Keyboard:
+
+                    var key = (Keys)BitConverter.ToInt32(datas);
+                    this.KeyInfo = new KeyInfo(key, datas[4]);
                     break;
                 default:
                     break;

@@ -1,14 +1,16 @@
 ﻿using System.IO;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 using GeneralTool.CoreLibrary.Extensions;
 
+
 using RemoteClientApp.Commons;
 
 using static RemoteClientApp.Models.Enums;
+
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 
 namespace RemoteClientApp
 {
@@ -20,6 +22,7 @@ namespace RemoteClientApp
         private readonly RemoteClient client = new();
         private bool connected;
         private bool canMouse;
+
         public MainWindow()
         {
             InitializeComponent();
@@ -35,17 +38,31 @@ namespace RemoteClientApp
             this.DesktopImage.CanImageDraw = false;
             this.DesktopImage.CanMouseWheel = false;
             this.DesktopImage.CanMoveImage = false;
+
+            // 转换为WinForms的Keys枚举值
+            System.Windows.Forms.Keys winFormsKey =
+                (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+
+            this.client.Keyboard(winFormsKey, 1);
         }
 
         private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
+            if (e.Key == Key.LeftCtrl)
             {
                 this.canMouse = false;
                 //恢复缩放平移等
                 this.DesktopImage.CanImageDraw = true;
                 this.DesktopImage.CanMouseWheel = true;
                 this.DesktopImage.CanMoveImage = true;
+            }
+            else
+            {
+                // 转换为WinForms的Keys枚举值
+                System.Windows.Forms.Keys winFormsKey =
+                    (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+
+               this.client.Keyboard(winFormsKey,0);
             }
         }
 

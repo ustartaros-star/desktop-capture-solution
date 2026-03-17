@@ -59,6 +59,24 @@ namespace RemoteClientApp.Commons
             }
         }
 
+        internal void SendKey(Keys winFormsKey, int downOrUp)
+        {
+            var keyBuf = BitConverter.GetBytes((int)winFormsKey);
+            var buf = new byte[5];
+            Array.Copy(keyBuf,buf,keyBuf.Length);
+            buf[4] = (byte)downOrUp;
+            var lenBuf = BitConverter.GetBytes(buf.Length);
+            try
+            {
+                this.stream.Write(lenBuf);
+                this.stream.Write(buf);
+                this.stream.Flush();
+            }
+            catch (Exception)
+            {
+            }
+        }
+
         private IPAddress GetIPAddress(string text)
         {
             var addresses = Dns.GetHostAddresses(text);
@@ -85,5 +103,7 @@ namespace RemoteClientApp.Commons
 
             }
         }
+
+      
     }
 }

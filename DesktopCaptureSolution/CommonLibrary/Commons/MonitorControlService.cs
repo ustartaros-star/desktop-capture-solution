@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using System.Drawing;
-using System.Drawing.Imaging;
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
 
 using CommonLibrary.Models;
@@ -9,8 +6,6 @@ using CommonLibrary.Models;
 using GeneralTool.CoreLibrary.Interfaces;
 using GeneralTool.CoreLibrary.Logs;
 using GeneralTool.CoreLibrary.SocketLib;
-
-using ScreenManagerLibrary;
 
 namespace CommonLibrary.Commons
 {
@@ -26,21 +21,7 @@ namespace CommonLibrary.Commons
         public bool Inited { get; private set; }
 
         private readonly ILog log;
-        /// <summary>
-        /// 最多6个
-        /// </summary>
-        private const int maxCpuIDCount = 6;
-        /// <summary>
-        /// 开始的CPUID号
-        /// </summary>
-        private const int startCpuIdIndex = 2;
-
-        /// <summary>
-        /// 最后的CPUID号
-        /// </summary>
-        private int lastCpuIndex = 2;
-
-
+       
         public MonitorControlService(ILog log = null)
         {
             log ??= new ConsoleLogInfo();
@@ -78,24 +59,16 @@ namespace CommonLibrary.Commons
                 try
                 {
                     var tcpClient = this.listener.AcceptTcpClient();
-                    //this.logServer.Info($"接收到客户的连接->[{tcpClient.Client.RemoteEndPoint}]");
-                    var index = lastCpuIndex + 1;
-                    if (index > maxCpuIDCount)
-                    {
-                        index = startCpuIdIndex;
-                    }
-                    lastCpuIndex = index;
-
+                   
                     var info = new RemoteInfo()
                     {
                         Client = tcpClient,
                         Stream = tcpClient.GetStream(),
-                        CpuID = index,
                     };
                     this.tcpClients.Add(info);
 
                     new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
-                    this.log.Info($"[{info.Client.Client.RemoteEndPoint}] 已连接...");
+                    this.log.Info($"控制客户端 [{info.Client.Client.RemoteEndPoint}] 已连接...");
                 }
                 catch (Exception ex)
                 {
@@ -109,11 +82,12 @@ namespace CommonLibrary.Commons
         private void ExecuteClientAsync(object state)
         {
             var client = state as RemoteInfo;
+            var remotePoint = client.Client.Client.RemoteEndPoint + "";
             while (!this.cts.IsCancellationRequested)
             {
                 if (!client.Client.Connected)
                 {
-                    this.log.Info($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                    this.log.Info($"控制客户端 [{remotePoint}] 已断开连接");
                     break;
                 }
 
@@ -123,7 +97,7 @@ namespace CommonLibrary.Commons
                     var len = BitConverter.ToInt32(lenBuffer);
                     if (len <= 0)
                     {
-                        this.log.Info($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                        this.log.Info($"控制客户端 [{remotePoint}] 已断开连接");
                         break;
                     }
 
@@ -132,7 +106,7 @@ namespace CommonLibrary.Commons
                 }
                 catch (Exception ex)
                 {
-                    this.log.Error($"控制服务客户端出现异常:{ex.Message}");
+                    this.log.Error($"控制客户端 {remotePoint} 出现异常:{ex.Message}");
                     break;
                 }
 
