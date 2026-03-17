@@ -245,6 +245,7 @@ public class MointorDesktopService
             }
         }
         this.desktopCapture?.StopCapture();
+        this.desktopCapture.FrameArrived -= this.DesktopCapture_FrameArrived;
         this.Inited = false;
     }
 
