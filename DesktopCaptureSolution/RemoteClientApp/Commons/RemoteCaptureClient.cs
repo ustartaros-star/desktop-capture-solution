@@ -26,31 +26,23 @@ public class RemoteCaptureClient
 
     public async void Start(string ip, int port)
     {
-        try
-        {
-            this.Close();
-            this.cts = new CancellationTokenSource();
-            //先开启图像服务
-            this.client = new TcpClient();
-            // 将域名解析为 IP 地址
-            var ipAdd = this.GetIPAddress(ip);
+        this.Close();
+        this.cts = new CancellationTokenSource();
+        //先开启图像服务
+        this.client = new TcpClient();
+        // 将域名解析为 IP 地址
+        var ipAdd = this.GetIPAddress(ip);
 
-            await client.ConnectAsync(ipAdd, port);
-            this.stream = this.client.GetStream();
+        await client.ConnectAsync(ipAdd, port);
+        this.stream = this.client.GetStream();
 
-            //获取尺寸
-            this.LoadSize();
-            this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
-            this.showImgThread.Start();
+        //获取尺寸
+        this.LoadSize();
+        this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
+        this.showImgThread.Start();
 
-            this.loadImgThread = new Thread(this.LoadImageAsync) { IsBackground = true };
-            this.loadImgThread.Start();
-        }
-        catch (Exception ex)
-        {
-            throw new Exception($"连接远程图像服务出现异常:{ex.Message}");
-        }
-
+        this.loadImgThread = new Thread(this.LoadImageAsync) { IsBackground = true };
+        this.loadImgThread.Start();
     }
 
     private void LoadSize()
