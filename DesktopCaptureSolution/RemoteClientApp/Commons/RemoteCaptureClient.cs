@@ -1,8 +1,5 @@
-﻿using System.Diagnostics;
-using System.IO;
-using System.Net;
+﻿using System.Net;
 using System.Net.Sockets;
-using System.Drawing;
 
 using GeneralTool.CoreLibrary.SocketLib;
 
@@ -152,29 +149,6 @@ public class RemoteCaptureClient
 
             }
         }
-    }
-
-
-    private async Task<byte[]> ReadAsync(NetworkStream stream, int dataLength)
-    {
-        // 用于存储接收到的数据
-        byte[] dataBuffer = new byte[dataLength];
-        int totalBytesRead = 0;
-        int bytesRead = 0;
-        // 循环接收数据，直到接收到指定长度的数据
-        while (true)
-        {
-            bytesRead = await stream.ReadAsync(dataBuffer, totalBytesRead, dataLength - totalBytesRead);
-            if (bytesRead == 0)
-            {
-                Console.WriteLine("连接意外关闭。");
-                break;
-            }
-            totalBytesRead += bytesRead;
-            if (totalBytesRead == dataLength)
-                break;
-        }
-        return dataBuffer;
     }
 
 
