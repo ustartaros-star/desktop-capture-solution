@@ -88,12 +88,15 @@ public class MointorDesktopService
     private void DesktopCapture_FrameArrived(object sender, ModelLibrary.CaptureFrame e)
     {
         //发送图片
-        if (this.tcpClients.Count == 0) return;
         try
         {
-            using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
-            var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
-            this.cacheBuffer = buffer;
+            if (this.tcpClients.Count > 0)
+            {
+                using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
+                var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
+                this.cacheBuffer = buffer;
+            }
+
         }
         catch (Exception)
         {
@@ -191,10 +194,10 @@ public class MointorDesktopService
             {
                 //this.Log.Fail(ex);
                 this.log.Error($"图像服务客户端出现异常:{ex.Message}");
+                break;
             }
             finally
             {
-
             }
             client.Stopwatch.Stop();
             //强制发送帧率为60fps

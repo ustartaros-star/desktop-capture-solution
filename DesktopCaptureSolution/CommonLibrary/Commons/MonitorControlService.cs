@@ -109,11 +109,6 @@ namespace CommonLibrary.Commons
         private void ExecuteClientAsync(object state)
         {
             var client = state as RemoteInfo;
-            var id = client.CpuID;
-            Trace.WriteLine($"设置ID -> {id}");
-            CommonExtensions.SetCpuID(id);
-            var maxFps = 60;
-            var maxWaitTime = 1000 * 1.0 / maxFps;
             while (!this.cts.IsCancellationRequested)
             {
                 if (!client.Client.Connected)
@@ -128,16 +123,17 @@ namespace CommonLibrary.Commons
                     var len = BitConverter.ToInt32(lenBuffer);
                     if (len <= 0)
                     {
-                        Thread.Sleep(1);
-                        continue;
+                        this.log.Info($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                        break;
                     }
 
                     var packBuffer = client.Stream.ReadBytes(len);
                     ControlManager.Add(new ControlPackage(packBuffer));
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-
+                    this.log.Error($"控制服务客户端出现异常:{ex.Message}");
+                    break;
                 }
 
             }

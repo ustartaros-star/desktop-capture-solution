@@ -42,6 +42,8 @@ namespace CommonLibrary.Commons
 
         internal static void Add(ControlPackage controlPackage)
         {
+            if (controlPackage == null) 
+                return;
             controlPackages.Enqueue(controlPackage);
         }
 
