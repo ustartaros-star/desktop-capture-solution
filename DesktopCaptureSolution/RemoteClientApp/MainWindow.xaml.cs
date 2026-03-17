@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
@@ -29,11 +30,53 @@ namespace RemoteClientApp
         {
             InitializeComponent();
             this.client.CaptureFrameEvent += this.Client_CaptureFrameEvent;
+            this.client.LostConnectedEvent += this.Client_LostConnectedEvent;
             this.DesktopImage.KeyDown += this.DesktopImage_KeyDown;
             this.DesktopImage.KeyUp += this.DesktopImage_KeyUp;
-            //this.LostFocus += this.Window_LostFocus;
+            this.DesktopImage.MouseLeave += this.DesktopImage_LostFocus;
+
+            AppDomain.CurrentDomain.UnhandledException += this.CurrentDomain_UnhandledException;
+            System.Windows.Application.Current.DispatcherUnhandledException += this.Current_DispatcherUnhandledException;
+            System.Windows.Forms.Application.ThreadException += this.Application_ThreadException;
+            TaskScheduler.UnobservedTaskException += this.TaskScheduler_UnobservedTaskException;
         }
 
+        private void Client_LostConnectedEvent(object sender, EventArgs e)
+        {
+            this.StopMethod();
+        }
+
+        
+
+        private void TaskScheduler_UnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Exception + "");
+        }
+
+        private void Application_ThreadException(object sender, ThreadExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Exception + "");
+        }
+
+        private void Current_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            MessageBox.Show(e.Exception + "");
+            e.Handled = true;
+        }
+
+        private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            MessageBox.Show(e.ExceptionObject + "");
+        }
+
+        private List<Keys> modifyKeys = [
+            Keys.Control, Keys.ControlKey, Keys.LControlKey, Keys.RControlKey,
+            Keys.LWin,Keys.RWin,
+            Keys.Shift,Keys.ShiftKey,Keys.LShiftKey,Keys.RShiftKey,
+            Keys.Alt
+            ];
+
+        private List<Keys> pressKes = [];
         private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
         {
             // UI逻辑（可根据需要决定是否在重复时执行）
@@ -45,6 +88,13 @@ namespace RemoteClientApp
                 this.DesktopImage.CanMoveImage = true;
             }
 
+            
+            System.Windows.Forms.Keys winFormsKey = (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+            if (this.modifyKeys.Contains(winFormsKey))
+                this.pressKes.Add(winFormsKey);
+
+            this.client.Keyboard(winFormsKey, 0);
+            Trace.WriteLine($"DOWN -> {winFormsKey}");
         }
 
         private void DesktopImage_KeyUp(object sender, KeyEventArgs e)
@@ -57,8 +107,28 @@ namespace RemoteClientApp
                 this.DesktopImage.CanMouseWheel = false;
                 this.DesktopImage.CanMoveImage = false;
             }
+
+
+            System.Windows.Forms.Keys winFormsKey = (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+
+            if (modifyKeys.Contains(winFormsKey))
+            {
+                this.client.Keyboard(winFormsKey, 2);
+                this.pressKes.Remove(winFormsKey);
+            }
+            Trace.WriteLine($"up -> {winFormsKey}");
         }
 
+        private void DesktopImage_LostFocus(object sender, RoutedEventArgs e)
+        {
+            Trace.WriteLine($"CLEAR -> {pressKes.Count}");
+            foreach (var item in this.pressKes)
+            {
+                this.client.Keyboard(item, 2);
+            }
+            this.pressKes.Clear();
+
+        }
 
 
         private void Client_CaptureFrameEvent(object sender, Models.CaptureFrame e)
@@ -84,7 +154,7 @@ namespace RemoteClientApp
                 }
                 finally
                 {
-                    Thread.Sleep(10);
+                    // Thread.Sleep(10);
                 }
             });
         }
@@ -112,12 +182,21 @@ namespace RemoteClientApp
             }
             else
             {
-                this.client.Stop();
+                this.StopMethod();
+            }
+        }
+
+        private void StopMethod()
+        {
+            this.client?.Stop();
+            this.Dispatcher.Invoke(() =>
+            {
                 this.SettingWrapPanel.IsEnabled = true;
                 this.CaptureButton.Content = "连接设备";
                 this.connected = false;
                 this.canMouse = false;
-            }
+            });
+            
         }
 
 
@@ -209,6 +288,17 @@ namespace RemoteClientApp
         private void DesktopImage_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
         {
 
+        }
+
+        private void TxtKeyUp(object sender, KeyEventArgs e)
+        {
+
+            Trace.WriteLine("Up");
+        }
+
+        private void TxtKeyDown(object sender, KeyEventArgs e)
+        {
+            Trace.WriteLine("Down");
         }
     }
 }

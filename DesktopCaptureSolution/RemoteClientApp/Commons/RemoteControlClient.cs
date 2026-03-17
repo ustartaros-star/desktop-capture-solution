@@ -10,7 +10,7 @@ namespace RemoteClientApp.Commons
         private TcpClient client;
         private NetworkStream stream;
 
-        public async void Start(string ip, int port)
+        public void Start(string ip, int port)
         {
             try
             {
@@ -19,7 +19,7 @@ namespace RemoteClientApp.Commons
                 // 将域名解析为 IP 地址
                 var ipAdd = this.GetIPAddress(ip);
 
-                await client.ConnectAsync(ipAdd, port);
+                client.Connect(ipAdd, port);
                 this.stream = this.client.GetStream();
 
             }
@@ -65,7 +65,7 @@ namespace RemoteClientApp.Commons
             var keyBuf = BitConverter.GetBytes((int)winFormsKey);
             var buf = new List<byte>() { controlBuf };
             buf.AddRange(keyBuf);
-            buf.Add( (byte)downOrUp);
+            buf.Add((byte)downOrUp);
             var lenBuf = BitConverter.GetBytes(buf.Count);
             try
             {
@@ -105,6 +105,6 @@ namespace RemoteClientApp.Commons
             }
         }
 
-      
+
     }
 }
