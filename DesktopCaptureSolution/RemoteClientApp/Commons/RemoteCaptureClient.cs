@@ -118,25 +118,26 @@ public class RemoteCaptureClient
         this.rec_start_time = DateTime.Now;
         while (!this.cts.IsCancellationRequested)
         {
-            // 接收数据长度（假设长度用 4 字节的整数表示）
-            byte[] lengthBuffer = this.stream.ReadBytes(4);
-
-            if (lengthBuffer.Length != 4)
-            {
-                Console.WriteLine("接收数据长度时出错。");
-                stream.Close();
-                client.Close();
-                return;
-            }
-            int dataLength = BitConverter.ToInt32(lengthBuffer, 0);
-
-            if (dataLength == 0)
-            {
-                break;
-            }
+           
             // 处理接收到的数据，这里简单保存为文件
             try
-            {
+            { 
+                // 接收数据长度（假设长度用 4 字节的整数表示）
+                byte[] lengthBuffer = this.stream.ReadBytes(4);
+
+                if (lengthBuffer.Length != 4)
+                {
+                    Console.WriteLine("接收数据长度时出错。");
+                    stream.Close();
+                    client.Close();
+                    return;
+                }
+                int dataLength = BitConverter.ToInt32(lengthBuffer, 0);
+
+                if (dataLength == 0)
+                {
+                    break;
+                }
                 var dataBuffer = this.stream.ReadBytes(dataLength);
 
                 //更新帧率

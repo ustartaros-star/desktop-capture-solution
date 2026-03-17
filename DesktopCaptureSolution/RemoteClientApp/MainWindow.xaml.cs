@@ -22,8 +22,20 @@ namespace RemoteClientApp
         private readonly RemoteClient client = new();
         private bool connected;
         private bool canMouse;
-       
 
+        private List<Keys> modifyKeys = new List<Keys>()
+        {
+            Keys.LWin,
+            Keys.RWin,
+            Keys.Control,
+            Keys.LControlKey,
+            Keys.RControlKey,
+            Keys.Alt,
+            Keys.Shift,
+            Keys.ShiftKey,
+            Keys.LShiftKey,
+            Keys.RShiftKey,
+        };
         public MainWindow()
         {
             InitializeComponent();
@@ -46,6 +58,7 @@ namespace RemoteClientApp
             // 转发按键按下事件（包括修饰键）
             System.Windows.Forms.Keys winFormsKey =
                 (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
+
             this.client.Keyboard(winFormsKey, 0);  // 0 = 按下
         }
 
@@ -63,10 +76,11 @@ namespace RemoteClientApp
             // 转发按键抬起事件（包括修饰键）
             System.Windows.Forms.Keys winFormsKey =
                 (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
-            this.client.Keyboard(winFormsKey, 1);  // 1 = 抬起
+            if (modifyKeys.Contains(winFormsKey))
+                this.client.Keyboard(winFormsKey, 1);  // 1 = 抬起
         }
 
-      
+
         private void Client_CaptureFrameEvent(object sender, Models.CaptureFrame e)
         {
             this.Dispatcher.Invoke(() =>
@@ -207,7 +221,7 @@ namespace RemoteClientApp
 
         private void DesktopImage_MouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
         {
-            
+
         }
     }
 }
