@@ -54,8 +54,8 @@ namespace CommonLibrary.Models
                     break;
                 case ControlMode.Keyboard:
 
-                    var key = (Keys)BitConverter.ToInt32(datas);
-                    this.KeyInfo = new KeyInfo(key, datas[4]);
+                    var key = (Keys)BitConverter.ToInt32(datas,1);
+                    this.KeyInfo = new KeyInfo(key, datas[5]);
                     break;
                 default:
                     break;

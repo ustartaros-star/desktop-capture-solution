@@ -61,10 +61,13 @@ namespace RemoteClientApp.Commons
 
         internal void SendKey(Keys winFormsKey, int downOrUp)
         {
+            var controlBuf = (byte)ControlMode.Keyboard;
             var keyBuf = BitConverter.GetBytes((int)winFormsKey);
-            var buf = new byte[5];
-            Array.Copy(keyBuf,buf,keyBuf.Length);
-            buf[4] = (byte)downOrUp;
+            var buf = new byte[6];
+            buf[1] = controlBuf;
+           
+            Array.Copy(keyBuf,0,buf,1,keyBuf.Length);
+            buf[5] = (byte)downOrUp;
             var lenBuf = BitConverter.GetBytes(buf.Length);
             try
             {
