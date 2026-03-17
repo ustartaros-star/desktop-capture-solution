@@ -11,6 +11,7 @@ using RemoteClientApp.Commons;
 using static RemoteClientApp.Models.Enums;
 
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using MessageBox = System.Windows.MessageBox;
 
 namespace RemoteClientApp
 {
@@ -23,14 +24,16 @@ namespace RemoteClientApp
         private bool connected;
         private bool canMouse;
 
-       
+
         public MainWindow()
         {
             InitializeComponent();
             this.client.CaptureFrameEvent += this.Client_CaptureFrameEvent;
             this.DesktopImage.KeyDown += this.DesktopImage_KeyDown;
             this.DesktopImage.KeyUp += this.DesktopImage_KeyUp;
+            //this.LostFocus += this.Window_LostFocus;
         }
+
         private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
         {
             // UI逻辑（可根据需要决定是否在重复时执行）
@@ -42,31 +45,20 @@ namespace RemoteClientApp
                 this.DesktopImage.CanMoveImage = true;
             }
 
-            //// 仅当不是重复按下时才转发按键按下事件
-            //if (!e.IsRepeat)
-            //{
-            //    System.Windows.Forms.Keys winFormsKey =
-            //        (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
-            //    this.client.Keyboard(winFormsKey, 0);  // 0 = 按下
-            //}
         }
 
         private void DesktopImage_KeyUp(object sender, KeyEventArgs e)
         {
-            //// UI逻辑
-            //if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
-            //{
-            //    this.canMouse = true;
-            //    this.DesktopImage.CanImageDraw = false;
-            //    this.DesktopImage.CanMouseWheel = false;
-            //    this.DesktopImage.CanMoveImage = false;
-            //}
-
-            //// 转发所有按键抬起事件（不再判断modifyKeys）
-            //System.Windows.Forms.Keys winFormsKey =
-            //    (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
-            //this.client.Keyboard(winFormsKey, 1);  // 1 = 抬起
+            // UI逻辑
+            if (e.Key == Key.LeftCtrl || e.Key == Key.RightCtrl)
+            {
+                this.canMouse = true;
+                this.DesktopImage.CanImageDraw = false;
+                this.DesktopImage.CanMouseWheel = false;
+                this.DesktopImage.CanMoveImage = false;
+            }
         }
+
 
 
         private void Client_CaptureFrameEvent(object sender, Models.CaptureFrame e)
@@ -105,11 +97,18 @@ namespace RemoteClientApp
                 var imgPort = this.PortImgListenValue.Value.ToInt32();
                 var controlPort = this.PortControlListenValue.Value.ToInt32();
 
-                this.client.Start(ip, imgPort, controlPort);
-                this.SettingWrapPanel.IsEnabled = false;
-                this.CaptureButton.Content = "断开设备";
-                this.connected = true;
-                this.canMouse = true;
+                try
+                {
+                    this.client.Start(ip, imgPort, controlPort);
+                    this.SettingWrapPanel.IsEnabled = false;
+                    this.CaptureButton.Content = "断开设备";
+                    this.connected = true;
+                    this.canMouse = true;
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(ex.Message);
+                }
             }
             else
             {
