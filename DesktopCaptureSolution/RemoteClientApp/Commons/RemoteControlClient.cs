@@ -63,16 +63,14 @@ namespace RemoteClientApp.Commons
         {
             var controlBuf = (byte)ControlMode.Keyboard;
             var keyBuf = BitConverter.GetBytes((int)winFormsKey);
-            var buf = new byte[6];
-            buf[1] = controlBuf;
-           
-            Array.Copy(keyBuf,0,buf,1,keyBuf.Length);
-            buf[5] = (byte)downOrUp;
-            var lenBuf = BitConverter.GetBytes(buf.Length);
+            var buf = new List<byte>() { controlBuf };
+            buf.AddRange(keyBuf);
+            buf.Add( (byte)downOrUp);
+            var lenBuf = BitConverter.GetBytes(buf.Count);
             try
             {
                 this.stream.Write(lenBuf);
-                this.stream.Write(buf);
+                this.stream.Write(buf.ToArray());
                 this.stream.Flush();
             }
             catch (Exception)
