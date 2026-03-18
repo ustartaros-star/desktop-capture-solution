@@ -16,9 +16,9 @@ namespace DesktopRemoteServerApp
     /// </summary>
     public partial class MainWindow : Window
     {
-        private MoinitorSerivce desktopSerivce;
-        private readonly FileInfoLog log = new FileInfoLog("监控服务");
-        private ObservableCollection<LogMessageInfo> messages = [];
+        private readonly MoinitorSerivce desktopSerivce;
+        private readonly FileInfoLog log = new("监控服务");
+        private readonly ObservableCollection<LogMessageInfo> messages = [];
         public MainWindow()
         {
             InitializeComponent();
@@ -29,6 +29,29 @@ namespace DesktopRemoteServerApp
             this.Par.Lines = this.messages;
             this.log.LogEvent += this.Log_LogEvent;
             this.desktopSerivce = new MoinitorSerivce(log);
+
+            Application.Current.DispatcherUnhandledException += this.Current_DispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += this.CurrentDomain_UnhandledException;
+            TaskScheduler.UnobservedTaskException += this.TaskScheduler_UnobservedTaskException;
+        }
+
+        private void TaskScheduler_UnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
+        {
+            this.log?.Error($"线程异常:{e.Exception?.Message}");
+            this.log.Fail($"线程任务异常:{e.Exception}");
+        }
+
+        private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
+        {
+            this.log?.Error($"线程异常:{e.ExceptionObject}");
+            this.log.Fail($"线程任务异常:{e.ExceptionObject}");
+        }
+
+        private void Current_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+        {
+            this.log?.Error($"线程异常:{e.Exception?.Message}");
+            this.log.Fail($"线程任务异常:{e.Exception}");
+            e.Handled = true;
         }
 
         private void Log_LogEvent(object sender, GeneralTool.CoreLibrary.Models.LogMessageInfo e)
@@ -65,7 +88,7 @@ namespace DesktopRemoteServerApp
 
         private void CaptureButton_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            var ee = e.LeftButton == System.Windows.Input.MouseButtonState.Pressed;
+            
         }
     }
 }

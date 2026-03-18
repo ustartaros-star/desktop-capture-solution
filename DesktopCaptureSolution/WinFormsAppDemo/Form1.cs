@@ -9,7 +9,7 @@ namespace WinFormsAppDemo
 {
     public partial class Form1 : Form
     {
-        private DesktopCaptureManager desktopCapture = new();
+        private readonly DesktopCaptureManager desktopCapture = new();
         public Form1()
         {
             InitializeComponent();

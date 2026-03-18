@@ -17,11 +17,11 @@ namespace CommonLibrary.Commons
         private CancellationTokenSource cts;
         private TcpListener listener;
 
-        private readonly List<RemoteInfo> tcpClients = new List<RemoteInfo>();
+        private readonly List<RemoteInfo> tcpClients = [];
         public bool Inited { get; private set; }
 
         private readonly ILog log;
-       
+
         public MonitorControlService(ILog log = null)
         {
             log ??= new ConsoleLogInfo();
@@ -46,7 +46,7 @@ namespace CommonLibrary.Commons
             new Thread(this.AcceptClientThreadMethod) { IsBackground = true }.Start();
 
             this.Inited = true;
-            this.log.Info("StartMonitorControl success");
+            this.log.Info("启动控制服务成功");
         }
 
 
@@ -56,10 +56,11 @@ namespace CommonLibrary.Commons
             while (!this.cts.IsCancellationRequested)
             {
                 //接收客户端的连接
+                var remotePoint = string.Empty;
                 try
                 {
                     var tcpClient = this.listener.AcceptTcpClient();
-                   
+                    remotePoint = tcpClient.Client.RemoteEndPoint + "";
                     var info = new RemoteInfo()
                     {
                         Client = tcpClient,
@@ -68,11 +69,11 @@ namespace CommonLibrary.Commons
                     this.tcpClients.Add(info);
 
                     new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
-                    this.log.Info($"控制客户端 [{info.Client.Client.RemoteEndPoint}] 已连接...");
+                    this.log.Info($"控制客户端 [{remotePoint}] 已连接...");
                 }
                 catch (Exception ex)
                 {
-                    this.log.Error($"接收客户端出现异常:{ex}");
+                    this.log.Fail($"接收控制客户端出现异常-{remotePoint}:{ex}");
                 }
             }
         }
@@ -87,7 +88,7 @@ namespace CommonLibrary.Commons
             {
                 if (!client.Client.Connected)
                 {
-                    this.log.Info($"控制客户端 [{remotePoint}] 已断开连接");
+                    this.log.Waring($"控制客户端 [{remotePoint}] 已断开连接");
                     break;
                 }
 
@@ -97,7 +98,7 @@ namespace CommonLibrary.Commons
                     var len = BitConverter.ToInt32(lenBuffer);
                     if (len <= 0)
                     {
-                        this.log.Info($"控制客户端 [{remotePoint}] 已断开连接");
+                        this.log.Waring($"控制客户端 [{remotePoint}] 已断开连接");
                         break;
                     }
 
@@ -106,7 +107,8 @@ namespace CommonLibrary.Commons
                 }
                 catch (Exception ex)
                 {
-                    this.log.Error($"控制客户端 {remotePoint} 出现异常:{ex.Message}");
+                    this.log.Waring($"控制客户端 [{remotePoint}] 已断开连接");
+                    this.log.Fail($"控制客户端-{remotePoint}:{ex}");
                     break;
                 }
 
@@ -148,6 +150,7 @@ namespace CommonLibrary.Commons
 
             ControlManager.Stop();
             this.Inited = false;
+            this.log.Waring("控制服务端已关闭");
         }
 
 

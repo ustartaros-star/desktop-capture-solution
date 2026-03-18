@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using System.Drawing;
 using System.Drawing.Imaging;
 using System.Net;
 using System.Net.Sockets;
@@ -20,8 +19,8 @@ public class MointorDesktopService
     private TcpListener listener;
     private ImageCodecInfo encodec;
     private EncoderParameters encoderParameters;
-    private readonly List<RemoteInfo> tcpClients = new List<RemoteInfo>();
-    private DesktopCaptureManager desktopCapture = new DesktopCaptureManager();
+    private readonly List<RemoteInfo> tcpClients = [];
+    private readonly DesktopCaptureManager desktopCapture = new();
     public bool Inited { get; private set; }
 
     private readonly ILog log;
@@ -59,8 +58,7 @@ public class MointorDesktopService
 
         this.StopMonitorCamera();
 
-        if (this.encodec == null)
-            this.encodec = CommonExtensions.GetEncoderInfo("image/jpeg");
+        this.encodec ??= CommonExtensions.GetEncoderInfo("image/jpeg");
 
         if (this.encoderParameters == null)
         {
@@ -82,7 +80,7 @@ public class MointorDesktopService
         this.desktopCapture.FrameArrived += this.DesktopCapture_FrameArrived;
         this.desktopCapture.StartCapture(mode);
         this.Inited = true;
-        this.log.Info("StartMonitorCamera success");
+        this.log.Info("启动画面服务成功");
     }
 
     private void DesktopCapture_FrameArrived(object sender, ModelLibrary.CaptureFrame e)
@@ -113,6 +111,7 @@ public class MointorDesktopService
         while (!this.cts.IsCancellationRequested)
         {
             //接收客户端的连接
+            var remotePoint = string.Empty;
             try
             {
                 var tcpClient = this.listener.AcceptTcpClient();
@@ -124,6 +123,7 @@ public class MointorDesktopService
                 }
                 lastCpuIndex = index;
 
+                remotePoint = tcpClient.Client.RemoteEndPoint + "";
                 var info = new RemoteInfo()
                 {
                     Client = tcpClient,
@@ -136,11 +136,12 @@ public class MointorDesktopService
                 this.SendDesktopSize(info);
 
                 new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
-                this.log.Info($"[{info.Client.Client.RemoteEndPoint}] 已连接...");
+                this.log.Info($"[{remotePoint}] 已连接...");
             }
             catch (Exception ex)
             {
-                this.log.Error($"接收客户端出现异常:{ex}");
+                this.log.Fail($"客户端:{remotePoint}:{ex}");
+                this.log.Waring($"[{remotePoint}] 已断开...");
             }
         }
     }
@@ -166,6 +167,7 @@ public class MointorDesktopService
     private void ExecuteClientAsync(object state)
     {
         var client = state as RemoteInfo;
+        var remotePoint = client.Client.Client.RemoteEndPoint + "";
         var id = client.CpuID;
         Trace.WriteLine($"设置ID -> {id}");
         CommonExtensions.SetCpuID(id);
@@ -175,7 +177,7 @@ public class MointorDesktopService
         {
             if (!client.Client.Connected)
             {
-                this.log.Info($"客户端 [{client.Client.Client.RemoteEndPoint}] 已断开连接");
+                this.log.Waring($"客户端 [{remotePoint}] 已断开连接");
                 break;
             }
             if (this.cacheBuffer == null) continue;
@@ -192,8 +194,8 @@ public class MointorDesktopService
             }
             catch (Exception ex)
             {
-                //this.Log.Fail(ex);
-                this.log.Error($"图像服务客户端出现异常:{ex.Message}");
+                this.log.Fail($"客户端:{remotePoint}:{ex}");
+                this.log.Waring($"客户端 [{remotePoint}] 已断开连接");
                 break;
             }
             finally
@@ -206,8 +208,6 @@ public class MointorDesktopService
             {
                 Thread.Sleep(TimeSpan.FromMilliseconds(waitTime));
             }
-            //Trace.WriteLine($"从图像获取到发送完成耗时 -> {client.Stopwatch.ElapsedMilliseconds} ms, 线程ID -> {Thread.CurrentThread.ManagedThreadId}");
-
         }
         if (this.tcpClients.Count > 0)
             this.tcpClients.Remove(client);
@@ -247,6 +247,7 @@ public class MointorDesktopService
         this.desktopCapture?.StopCapture();
         this.desktopCapture.FrameArrived -= this.DesktopCapture_FrameArrived;
         this.Inited = false;
+        this.log.Waring("图像服务已关闭");
     }
 
 

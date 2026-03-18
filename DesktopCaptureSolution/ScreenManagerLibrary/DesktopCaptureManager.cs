@@ -39,7 +39,7 @@ public class DesktopCaptureManager
         switch (mode)
         {
             case CaptureMode.Auto:
-                this.desktopCapture = this.DetectOptimalMode();
+                this.desktopCapture = DetectOptimalMode();
                 break;
             case CaptureMode.DXGI:
                 this.desktopCapture = new MonitorDxgiCapture();
@@ -55,14 +55,14 @@ public class DesktopCaptureManager
         this.desktopCapture.FrameArrived += this.DesktopCapture_FrameArrived;
     }
 
-    private IDesktopCapture DetectOptimalMode()
+    private static IDesktopCapture DetectOptimalMode()
     {
         try
         {
             IntPtr hWnd = Win32API.GetForegroundWindow();
             if (hWnd != IntPtr.Zero)
             {
-                string className = this.GetClassName(hWnd);
+                string className = GetClassName(hWnd);
                 if (className != "Progman" && className != "Shell_TrayWnd")
                 {
                     // 使用DXGI
@@ -81,10 +81,10 @@ public class DesktopCaptureManager
         return new GDICapture();
     }
 
-    private string GetClassName(IntPtr hWnd)
+    private static string GetClassName(IntPtr hWnd)
     {
         var sb = new StringBuilder(256);
-        Win32API.GetClassName(hWnd, sb, sb.Capacity);
+        _ = Win32API.GetClassName(hWnd, sb, sb.Capacity);
         return sb.ToString();
     }
 

@@ -61,7 +61,7 @@ public class MonitorDxgiCapture : IDesktopCapture
     /// <param name="mDevice"></param>
     /// <param name="screenSize"></param>
     /// <returns></returns>
-    private Texture2D CreateTexture2D(Device mDevice, Size screenSize)
+    private static Texture2D CreateTexture2D(Device mDevice, Size screenSize)
     {
         return new Texture2D(mDevice, new Texture2DDescription
         {
@@ -207,15 +207,7 @@ public class MonitorDxgiCapture : IDesktopCapture
         return captureFrame != null;
     }
 
-    /// <summary>
-    /// 释放资源
-    /// </summary>
-    public void Dispose()
-    {
-        _mDevice?.Dispose();
-        _mDeskDupl?.Dispose();
-        _desktopImageTexture?.Dispose();
-    }
+    
 
     #endregion
 
@@ -256,6 +248,39 @@ public class MonitorDxgiCapture : IDesktopCapture
     private CancellationTokenSource _cancellationTokenSource;
     private Task task;
     private bool _isManualCaptureStop;
+    private bool disposedValue;
+
+    protected virtual void Dispose(bool disposing)
+    {
+        if (!disposedValue)
+        {
+            if (disposing)
+            {
+                // TODO: 释放托管状态(托管对象)
+                _mDevice?.Dispose();
+                _mDeskDupl?.Dispose();
+                _desktopImageTexture?.Dispose();
+            }
+
+            // TODO: 释放未托管的资源(未托管的对象)并重写终结器
+            // TODO: 将大型字段设置为 null
+            disposedValue = true;
+        }
+    }
+
+    // TODO: 仅当“Dispose(bool disposing)”拥有用于释放未托管资源的代码时才替代终结器
+    ~MonitorDxgiCapture()
+    {
+        // 不要更改此代码。请将清理代码放入“Dispose(bool disposing)”方法中
+        Dispose(disposing: false);
+    }
+
+    public void Dispose()
+    {
+        // 不要更改此代码。请将清理代码放入“Dispose(bool disposing)”方法中
+        Dispose(disposing: true);
+        GC.SuppressFinalize(this);
+    }
 
     #endregion
 }

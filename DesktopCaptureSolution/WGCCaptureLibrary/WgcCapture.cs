@@ -46,7 +46,7 @@ namespace WGCCaptureLibrary
             _session = _framePool.CreateCaptureSession(item);
         }
 
-        private Texture2D CreateTexture2D(Device device, SizeInt32 size)
+        private static Texture2D CreateTexture2D(Device device, SizeInt32 size)
         {
             return new Texture2D(device, new Texture2DDescription
             {
@@ -130,16 +130,7 @@ namespace WGCCaptureLibrary
             }
         }
 
-        /// <summary>
-        /// 释放
-        /// </summary>
-        public void Dispose()
-        {
-            _session?.Dispose();
-            _framePool?.Dispose();
-            _desktopImageTexture?.Dispose();
-            _device?.Dispose();
-        }
+       
 
         /// <summary>
         ///  捕获图像大小,默认为捕获源大小
@@ -160,9 +151,43 @@ namespace WGCCaptureLibrary
         #region 私有字段
 
         private readonly Device _device;
-        private Direct3D11CaptureFramePool _framePool;
-        private GraphicsCaptureSession _session;
+        private readonly Direct3D11CaptureFramePool _framePool;
+        private readonly GraphicsCaptureSession _session;
         private readonly Texture2D _desktopImageTexture;
+        private bool disposedValue;
+
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposedValue)
+            {
+                if (disposing)
+                {
+                    // TODO: 释放托管状态(托管对象)
+                    _session?.Dispose();
+                    _framePool?.Dispose();
+                    _desktopImageTexture?.Dispose();
+                    _device?.Dispose();
+                }
+
+                // TODO: 释放未托管的资源(未托管的对象)并重写终结器
+                // TODO: 将大型字段设置为 null
+                disposedValue = true;
+            }
+        }
+
+        // TODO: 仅当“Dispose(bool disposing)”拥有用于释放未托管资源的代码时才替代终结器
+        ~WgcCapture()
+        {
+            // 不要更改此代码。请将清理代码放入“Dispose(bool disposing)”方法中
+            Dispose(disposing: false);
+        }
+
+        public void Dispose()
+        {
+            // 不要更改此代码。请将清理代码放入“Dispose(bool disposing)”方法中
+            Dispose(disposing: true);
+            GC.SuppressFinalize(this);
+        }
 
         #endregion
     }

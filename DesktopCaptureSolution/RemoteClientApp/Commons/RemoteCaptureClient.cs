@@ -32,7 +32,7 @@ public class RemoteCaptureClient
         //先开启图像服务
         this.client = new TcpClient();
         // 将域名解析为 IP 地址
-        var ipAdd = this.GetIPAddress(ip);
+        var ipAdd = GetIPAddress(ip);
 
         await client.ConnectAsync(ipAdd, port);
         this.stream = this.client.GetStream();
@@ -57,7 +57,7 @@ public class RemoteCaptureClient
         this.Size = new Size(x, y);
     }
 
-    private IPAddress GetIPAddress(string text)
+    private static IPAddress GetIPAddress(string text)
     {
         var addresses = Dns.GetHostAddresses(text);
         foreach (var address in addresses)

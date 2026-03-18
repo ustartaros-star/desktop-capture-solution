@@ -13,7 +13,7 @@ namespace WGCCaptureLibrary
     /// </summary>
     public static class CaptureUtils
     {
-        static readonly Guid GraphicsCaptureItemGuid = new Guid("79C3F95B-31F7-4EC2-A464-632EF5D30760");
+        static readonly Guid GraphicsCaptureItemGuid = new("79C3F95B-31F7-4EC2-A464-632EF5D30760");
 
         [ComImport]
         [Guid("3628E81B-3CAC-4C60-B7F4-23CE0E0C3356")]
@@ -27,14 +27,14 @@ namespace WGCCaptureLibrary
 
 
         [Guid("00000035-0000-0000-C000-000000000046")]
-        internal unsafe struct IActivationFactoryVftbl
+        internal readonly unsafe struct IActivationFactoryVftbl
         {
 #pragma warning disable CS0649 // Field is never assigned to, and will always have its default value
             public readonly IInspectable.Vftbl IInspectableVftbl;
             private readonly void* _ActivateInstance;
 #pragma warning restore
 
-            public delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int> ActivateInstance => (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int>)_ActivateInstance;
+            public readonly delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int> ActivateInstance => (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, int>)_ActivateInstance;
         }
 
         internal class Platform
@@ -51,7 +51,7 @@ namespace WGCCaptureLibrary
 
         private static class WinRtModule
         {
-            private static readonly Dictionary<string, ObjectReference<IActivationFactoryVftbl>> Cache = new Dictionary<string, ObjectReference<IActivationFactoryVftbl>>();
+            private static readonly Dictionary<string, ObjectReference<IActivationFactoryVftbl>> Cache = [];
 
             public static ObjectReference<IActivationFactoryVftbl> GetActivationFactory(string runtimeClassId)
             {
@@ -115,7 +115,7 @@ namespace WGCCaptureLibrary
             }
 
             private static IntPtr s_cookie;
-            private static readonly object s_lock = new object();
+            private static readonly Lock s_lock = new();
         }
         
         /// <summary>

@@ -1,5 +1,4 @@
-﻿using System.Runtime.InteropServices;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -14,7 +13,7 @@ namespace WpfAppDemo;
 /// </summary>
 public partial class MainWindow : Window
 {
-    private DesktopCaptureManager desktopCapture = new();
+    private readonly DesktopCaptureManager desktopCapture = new();
     public MainWindow()
     {
         InitializeComponent();

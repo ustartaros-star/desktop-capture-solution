@@ -114,53 +114,45 @@ public static  class Win32API
     /// <summary>
     /// 定义一个矩形区域。
     /// </summary>
+    /// <remarks>
+    /// 初始化一个新的矩形。
+    /// </remarks>
+    /// <param name="left">矩形左侧的X坐标。</param>
+    /// <param name="top">矩形顶部的Y坐标。</param>
+    /// <param name="right">矩形右侧的X坐标。</param>
+    /// <param name="bottom">矩形底部的Y坐标。</param>
     [StructLayout(LayoutKind.Sequential)]
-    public struct RECT
+    public struct RECT(int left, int top, int right, int bottom)
     {
         /// <summary>
         /// 矩形左侧的X坐标。
         /// </summary>
-        public int Left;
+        public int Left = left;
 
         /// <summary>
         /// 矩形顶部的Y坐标。
         /// </summary>
-        public int Top;
+        public int Top = top;
 
         /// <summary>
         /// 矩形右侧的X坐标。
         /// </summary>
-        public int Right;
+        public int Right = right;
 
         /// <summary>
         /// 矩形底部的Y坐标。
         /// </summary>
-        public int Bottom;
+        public int Bottom = bottom;
 
         /// <summary>
         /// 获取矩形的宽度。
         /// </summary>
-        public int Width => Right - Left;
+        public readonly int Width => Right - Left;
 
         /// <summary>
         /// 获取矩形的高度。
         /// </summary>
-        public int Height => Bottom - Top;
-
-        /// <summary>
-        /// 初始化一个新的矩形。
-        /// </summary>
-        /// <param name="left">矩形左侧的X坐标。</param>
-        /// <param name="top">矩形顶部的Y坐标。</param>
-        /// <param name="right">矩形右侧的X坐标。</param>
-        /// <param name="bottom">矩形底部的Y坐标。</param>
-        public RECT(int left, int top, int right, int bottom)
-        {
-            Left = left;
-            Top = top;
-            Right = right;
-            Bottom = bottom;
-        }
+        public readonly int Height => Bottom - Top;
     }
 
     [StructLayout(LayoutKind.Sequential)]

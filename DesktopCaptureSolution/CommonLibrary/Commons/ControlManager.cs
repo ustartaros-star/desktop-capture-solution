@@ -4,7 +4,7 @@ namespace CommonLibrary.Commons
 {
     public static class ControlManager
     {
-        private static Queue<ControlPackage> controlPackages = new Queue<ControlPackage>();
+        private static readonly Queue<ControlPackage> controlPackages = new();
         private static Thread loopThread;
         private static CancellationTokenSource cts;
         public static void Start()

@@ -10,14 +10,13 @@ namespace CommonLibrary.Commons;
 /// </summary>
 public class MoinitorSerivce
 {
-    private readonly ILog log;
 
-    private MointorDesktopService desktopService;
-    private MonitorControlService controlService;
+    private readonly MointorDesktopService desktopService;
+    private readonly MonitorControlService controlService;
     public MoinitorSerivce(ILog log)
     {
         log ??= new ConsoleLogInfo();
-        this.log = log;
+        
         this.desktopService = new MointorDesktopService(log);
         this.controlService = new MonitorControlService(log);
     }

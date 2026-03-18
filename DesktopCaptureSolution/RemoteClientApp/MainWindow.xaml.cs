@@ -69,14 +69,14 @@ namespace RemoteClientApp
             MessageBox.Show(e.ExceptionObject + "");
         }
 
-        private List<Keys> modifyKeys = [
+        private readonly List<Keys> modifyKeys = [
             Keys.Control, Keys.ControlKey, Keys.LControlKey, Keys.RControlKey,
             Keys.LWin,Keys.RWin,
             Keys.Shift,Keys.ShiftKey,Keys.LShiftKey,Keys.RShiftKey,
             Keys.Alt
             ];
 
-        private List<Keys> pressKes = [];
+        private readonly List<Keys> pressKes = [];
         private void DesktopImage_KeyDown(object sender, KeyEventArgs e)
         {
             // UI逻辑（可根据需要决定是否在重复时执行）
@@ -279,7 +279,6 @@ namespace RemoteClientApp
         {
             if (!canMouse) return;
             if (!this.connected) return;
-            var point = this.DesktopImage.CurrentMouseDownPixelPoint.ToDrawPoint();
             var info = new MouseInfo(MouseMode.Wheel, new System.Drawing.Point(e.ScaleValue.ToInt32(), 0));
             this.client.Mouse(info);
             e.Handled = true;

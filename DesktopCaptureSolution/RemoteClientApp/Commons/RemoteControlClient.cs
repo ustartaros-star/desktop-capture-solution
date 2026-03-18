@@ -17,7 +17,7 @@ namespace RemoteClientApp.Commons
                 //先开启图像服务
                 this.client = new TcpClient();
                 // 将域名解析为 IP 地址
-                var ipAdd = this.GetIPAddress(ip);
+                var ipAdd = GetIPAddress(ip);
 
                 client.Connect(ipAdd, port);
                 this.stream = this.client.GetStream();
@@ -78,7 +78,7 @@ namespace RemoteClientApp.Commons
             }
         }
 
-        private IPAddress GetIPAddress(string text)
+        private static IPAddress GetIPAddress(string text)
         {
             var addresses = Dns.GetHostAddresses(text);
             foreach (var address in addresses)

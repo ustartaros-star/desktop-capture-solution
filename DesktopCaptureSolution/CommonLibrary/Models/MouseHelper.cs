@@ -84,29 +84,29 @@ internal class MouseHelper
         switch (info.MouseMode)
         {
             case MouseMode.LeftDown:
-                mouse_event(MOUSEEVENTF_LEFTDOWN, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_LEFTDOWN, x, y, 0, 0);
                 break;
             case MouseMode.MiddleDown:
-                mouse_event(MOUSEEVENTF_MIDDLEDOWN, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_MIDDLEDOWN, x, y, 0, 0);
                 break;
             case MouseMode.RightDown:
-                mouse_event(MOUSEEVENTF_RIGHTDOWN, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_RIGHTDOWN, x, y, 0, 0);
                 break;
             case MouseMode.Move:
-                mouse_event(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, x, y, 0, 0);
                 break;
             case MouseMode.LeftUp:
-                mouse_event(MOUSEEVENTF_LEFTUP, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_LEFTUP, x, y, 0, 0);
                 break;
             case MouseMode.RightUp:
-                mouse_event(MOUSEEVENTF_RIGHTUP, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_RIGHTUP, x, y, 0, 0);
                 break;
             case MouseMode.MiddleUp:
-                mouse_event(MOUSEEVENTF_MIDDLEUP, x, y, 0, 0);
+                _ = mouse_event(MOUSEEVENTF_MIDDLEUP, x, y, 0, 0);
                 break;
             case MouseMode.Wheel:
                 // 鼠标滚轮事件
-                mouse_event(MOUSEEVENTF_WHEEL, x, y, info.Point.X, 0);
+                _ = mouse_event(MOUSEEVENTF_WHEEL, x, y, info.Point.X, 0);
                 break;
             default:
                 break;
