@@ -131,14 +131,14 @@ namespace RemoteClientApp
         }
 
 
-        private void Client_CaptureFrameEvent(object sender, Models.CaptureFrame e)
+        private void Client_CaptureFrameEvent(object sender, byte[] datas)
         {
             this.Dispatcher.Invoke(() =>
             {
                 try
                 {
-                    using var ms = new MemoryStream(e.FrameBuf);
-                    var stride = e.Size.Width; // 4 bytes per pixel in BGRA format
+                    using var ms = new MemoryStream(datas);
+                   // var stride = e.Size.Width; // 4 bytes per pixel in BGRA format
 
                     // 创建 BitmapFrame（会自动根据流格式解码）
                     var frame = BitmapFrame.Create(ms, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);

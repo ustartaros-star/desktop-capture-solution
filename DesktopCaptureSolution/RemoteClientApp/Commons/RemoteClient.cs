@@ -12,7 +12,7 @@ internal class RemoteClient
     private readonly RemoteCaptureClient captureClient;
     private readonly RemoteControlClient controlClient;
 
-    public event EventHandler<CaptureFrame> CaptureFrameEvent;
+    public event EventHandler<byte[]> CaptureFrameEvent;
 
     public event EventHandler LostConnectedEvent;
 
@@ -34,7 +34,7 @@ internal class RemoteClient
     {
         try
         {
-            this.CaptureFrameEvent?.Invoke(this, new CaptureFrame() { FrameBuf = buffer, Size = this.captureClient.Size });
+            this.CaptureFrameEvent?.Invoke(this, buffer );
         }
         catch (Exception)
         {

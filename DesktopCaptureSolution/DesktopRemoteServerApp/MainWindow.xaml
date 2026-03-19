@@ -87,6 +87,8 @@
                                      x:Name="Par"
                                      WaringForeground="DarkOrange"
                                      ErrorForeground="DarkRed"
+                                     DebugVisible="False"
+                                     FailVisible="False"
                                      MaxLineCount="1000">
 
                     </g:LogParargraph>

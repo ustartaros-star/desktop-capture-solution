@@ -38,7 +38,7 @@ public class RemoteCaptureClient
         this.stream = this.client.GetStream();
 
         //获取尺寸
-        this.LoadSize();
+        //this.LoadSize();
         this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
         this.showImgThread.Start();
 

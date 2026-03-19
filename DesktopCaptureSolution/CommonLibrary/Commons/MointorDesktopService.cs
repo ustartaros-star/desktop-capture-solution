@@ -133,7 +133,7 @@ public class MointorDesktopService
                 this.tcpClients.Add(info);
                 
                 //向客户端发送尺寸信息
-                this.SendDesktopSize(info);
+                //this.SendDesktopSize(info);
 
                 new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
                 this.log.Info($"[{remotePoint}] 已连接...");
