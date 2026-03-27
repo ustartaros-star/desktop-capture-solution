@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>远程桌面客户端 - WebSocket 图像流</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .remote-desktop-card {
+            background: rgba(30, 40, 50, 0.75);
+            backdrop-filter: blur(8px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            overflow: hidden;
+            width: 100%;
+            max-width: 1400px;
+            transition: all 0.2s ease;
+        }
+
+        .toolbar {
+            background: #1e2a32;
+            padding: 16px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #2e3e48;
+        }
+
+        .url-input-group {
+            flex: 3;
+            min-width: 240px;
+            display: flex;
+            background: #0f171f;
+            border-radius: 60px;
+            border: 1px solid #2e4a5c;
+            transition: all 0.2s;
+        }
+        .url-input-group:focus-within {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.3);
+        }
+        .url-prefix {
+            background: #0a1117;
+            padding: 10px 18px;
+            border-radius: 60px 0 0 60px;
+            color: #7e95ab;
+            font-weight: 500;
+            font-size: 14px;
+            border-right: 1px solid #2e4a5c;
+        }
+        .url-input {
+            background: transparent;
+            border: none;
+            padding: 10px 16px;
+            color: #eef4ff;
+            font-size: 14px;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            width: 100%;
+            border-radius: 0 60px 60px 0;
+        }
+        .url-input::placeholder {
+            color: #4a627a;
+            font-family: monospace;
+        }
+
+        .btn {
+            background: #2a3a46;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: #d1e5f5;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+        .btn-primary {
+            background: #1e6f9f;
+            color: white;
+            box-shadow: 0 2px 6px rgba(30,111,159,0.3);
+        }
+        .btn-primary:hover {
+            background: #2a7fb3;
+            transform: translateY(-1px);
+        }
+        .btn-danger {
+            background: #8b3c3c;
+            color: #ffe1e1;
+        }
+        .btn-danger:hover {
+            background: #aa4a4a;
+        }
+        .btn:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #0f1a1f;
+            padding: 5px 14px;
+            border-radius: 32px;
+            font-size: 13px;
+            font-weight: 500;
+            font-family: monospace;
+        }
+        .led {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #6b7280;
+            box-shadow: 0 0 2px currentColor;
+            transition: background 0.2s;
+        }
+        .led.green {
+            background-color: #22c55e;
+            box-shadow: 0 0 6px #22c55e;
+        }
+        .led.red {
+            background-color: #ef4444;
+            box-shadow: 0 0 4px #ef4444;
+        }
+        .led.yellow {
+            background-color: #eab308;
+            box-shadow: 0 0 4px #eab308;
+        }
+
+        .info-text {
+            font-size: 12px;
+            color: #7c9bb0;
+            margin-left: auto;
+        }
+
+        .screen-container {
+            background: #000000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            min-height: 540px;
+            position: relative;
+        }
+
+        #desktopImage {
+            max-width: 100%;
+            max-height: 75vh;
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(0,0,0,0.5);
+            transition: opacity 0.2s ease;
+            background: #0a0e12;
+            object-fit: contain;
+        }
+
+        .placeholder-message {
+            color: #7e95ab;
+            text-align: center;
+            font-size: 1rem;
+            background: #111c24;
+            padding: 2rem;
+            border-radius: 1.5rem;
+            backdrop-filter: blur(4px);
+        }
+
+        .footer-stats {
+            background: #101a20cc;
+            padding: 8px 24px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #6d8eac;
+            border-top: 1px solid #1e2f3a;
+            font-family: monospace;
+        }
+
+        @media (max-width: 680px) {
+            .toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .url-input-group {
+                width: 100%;
+            }
+            .btn {
+                justify-content: center;
+            }
+            .status-badge {
+                justify-content: center;
+            }
+            .info-text {
+                margin-left: 0;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="remote-desktop-card">
+    <div class="toolbar">
+        <div class="url-input-group">
+            <span class="url-prefix">WS://</span>
+            <input type="text" id="serverUrl" class="url-input" placeholder="服务器地址:端口 (例如: 192.168.1.100:8080)" value="localhost:8080">
+        </div>
+        <button id="connectBtn" class="btn btn-primary">🔌 连接</button>
+        <button id="disconnectBtn" class="btn btn-danger" disabled>⛔ 断开</button>
+        <div class="status-badge">
+            <span class="led" id="statusLed"></span>
+            <span id="statusText">未连接</span>
+        </div>
+        <div class="info-text">
+            📡 协议: 4字节长度(小端) + 图像数据(JPEG/PNG)
+        </div>
+    </div>
+
+    <div class="screen-container">
+        <img id="desktopImage" alt="远程桌面画面" style="display: none;">
+        <div id="placeholderMsg" class="placeholder-message">
+            💻 等待连接<br>
+            输入WebSocket地址后点击「连接」<br>
+            服务端需推送符合协议的图像流
+        </div>
+    </div>
+
+    <div class="footer-stats">
+        <span>🖥️ 远程桌面客户端 (WebSocket + 二进制流)</span>
+        <span id="frameInfo">帧数据: --</span>
+    </div>
+</div>
+
+<script>
+    // 远程桌面客户端 - 通过 WebSocket 接收图像流
+    // 协议规则: 服务端发送二进制消息，前4字节(uint32 big-endian) = 后续图像数据长度
+    // 然后紧接着 length 字节的图像数据 (JPEG/PNG等浏览器可渲染格式)
+    
+    let webSocket = null;
+    let activeConnection = false;
+    let currentImageUrl = null;       // 当前显示的 blob url
+    
+    // DOM 元素
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const serverUrlInput = document.getElementById('serverUrl');
+    const desktopImg = document.getElementById('desktopImage');
+    const placeholderMsg = document.getElementById('placeholderMsg');
+    const statusLed = document.getElementById('statusLed');
+    const statusTextSpan = document.getElementById('statusText');
+    const frameInfoSpan = document.getElementById('frameInfo');
+    
+    // 辅助函数: 更新UI连接状态
+    function updateUIState(isConnected, connecting = false) {
+        if (isConnected) {
+            connectBtn.disabled = true;
+            disconnectBtn.disabled = false;
+            statusLed.className = 'led green';
+            statusTextSpan.innerText = '已连接 · 接收中';
+            placeholderMsg.style.display = 'none';
+            desktopImg.style.display = 'block';
+        } else if (connecting) {
+            connectBtn.disabled = true;
+            disconnectBtn.disabled = true;
+            statusLed.className = 'led yellow';
+            statusTextSpan.innerText = '连接中...';
+            placeholderMsg.style.display = 'flex';
+            desktopImg.style.display = 'none';
+        } else {
+            connectBtn.disabled = false;
+            disconnectBtn.disabled = true;
+            statusLed.className = 'led red';
+            statusTextSpan.innerText = '未连接';
+            placeholderMsg.style.display = 'flex';
+            desktopImg.style.display = 'none';
+            // 保留占位文字内容
+            if (placeholderMsg.innerText.includes('等待连接')) {
+                placeholderMsg.innerHTML = '💻 等待连接<br>输入WebSocket地址后点击「连接」<br>服务端需推送符合协议的图像流';
+            }
+        }
+    }
+    
+    // 释放旧图片 blob URL 避免内存泄漏
+    function revokeOldImage() {
+        if (currentImageUrl) {
+            URL.revokeObjectURL(currentImageUrl);
+            currentImageUrl = null;
+        }
+    }
+    
+    // 核心: 解析二进制消息并渲染图像
+    function processBinaryMessage(arrayBuffer) {
+        if (!activeConnection) return;
+        
+        const buffer = new Uint8Array(arrayBuffer);
+        const dataLength = buffer.byteLength;
+        
+        // 至少需要4字节长度头
+        if (dataLength < 4) {
+            console.warn('[客户端] 收到的数据包过小，无法解析长度字段');
+            frameInfoSpan.innerText = `帧错误: 数据过小`;
+            return;
+        }
+        
+        // 读取前4字节 (大端序，网络字节序)
+        const view = new DataView(arrayBuffer);
+        const imageDataLength = view.getUint32(0, true);  
+        
+        // 校验图像数据长度是否匹配
+        const payloadOffset = 4;
+        const receivedPayloadLen = dataLength - payloadOffset;
+        
+        if (imageDataLength !== receivedPayloadLen) {
+            console.warn(`[客户端] 长度不匹配: 头声明=${imageDataLength}, 实际载荷=${receivedPayloadLen}`);
+            frameInfoSpan.innerText = `长度异常: ${imageDataLength}/${receivedPayloadLen}`;
+            // 如果实际数据多于声明长度，尝试截取；但如果少于声明则无法恢复，丢弃这一帧
+            if (receivedPayloadLen >= imageDataLength) {
+                // 截取有效图像部分 (有时候服务端可能一次发送完整帧，但长度头正确)
+                // 但仍然使用 imageDataLength 提取正确部分
+            } else {
+                frameInfoSpan.innerText = `帧不完整, 跳过`;
+                return;
+            }
+        }
+        
+        // 提取图像数据 (从偏移4开始，取 imageDataLength 字节)
+        let imageBuffer;
+        if (imageDataLength <= receivedPayloadLen) {
+            imageBuffer = arrayBuffer.slice(payloadOffset, payloadOffset + imageDataLength);
+        } else {
+            // 数据不足，丢弃
+            console.error('图像数据不完整，丢弃');
+            return;
+        }
+        
+        // 将图像数据转为 Blob (浏览器自动识别图片格式)
+        const blob = new Blob([imageBuffer], { type: 'application/octet-stream' });
+        const imageUrl = URL.createObjectURL(blob);
+        
+        // 显示图像
+        revokeOldImage();        // 清理上一帧
+        currentImageUrl = imageUrl;
+        
+        // 更新img并显示
+        desktopImg.onload = () => {
+            // 可选: 图片加载后更新统计信息
+            const imgSize = (imageDataLength / 1024).toFixed(1);
+            frameInfoSpan.innerText = `帧: ${imgSize} KB | ${new Date().toLocaleTimeString()}`;
+        };
+        desktopImg.onerror = () => {
+            console.warn('图像解码失败，可能格式不支持');
+            frameInfoSpan.innerText = `图像解码失败 (格式需JPEG/PNG)`;
+            // 不清除占位，保留旧图或显示错误占位，但避免崩溃
+        };
+        desktopImg.src = imageUrl;
+        
+        // 统计信息: 展示接收时间和大小
+        const sizeKB = (imageDataLength / 1024).toFixed(1);
+        frameInfoSpan.innerText = `✓ ${sizeKB} KB | ${new Date().toLocaleTimeString()}`;
+    }
+    
+    // 连接 WebSocket 并注册事件
+    function connectWebSocket(url) {
+        if (webSocket && (webSocket.readyState === WebSocket.OPEN || webSocket.readyState === WebSocket.CONNECTING)) {
+            console.warn('已有活动连接，请先断开');
+            return;
+        }
+        
+        // 格式化URL: 自动添加 ws:// 前缀
+        let finalUrl = url.trim();
+        if (!finalUrl.startsWith('ws://') && !finalUrl.startsWith('wss://')) {
+            finalUrl = 'ws://' + finalUrl;
+        }
+        
+        updateUIState(false, true);
+        
+        try {
+            webSocket = new WebSocket(finalUrl);
+            webSocket.binaryType = 'arraybuffer';   // 关键: 接收二进制数据为 ArrayBuffer
+            
+            webSocket.onopen = (event) => {
+                console.log('[客户端] WebSocket 连接已建立', finalUrl);
+                activeConnection = true;
+                updateUIState(true, false);
+                frameInfoSpan.innerText = '等待图像数据...';
+                // 重置占位消息，确保图像区域清空(但保留图像占位逻辑)
+                revokeOldImage();
+                desktopImg.src = '';
+                placeholderMsg.style.display = 'none';
+                desktopImg.style.display = 'block';
+                // 可选: 发送一个简单握手消息 (根据服务端需求, 这里不强制, 因为服务端主动推送)
+                // 如果服务端需要客户端确认，可以在这里发送一个文本或二进制，但当前协议是服务端主动推流
+            };
+            
+            webSocket.onmessage = (event) => {
+                if (!activeConnection) return;
+                if (event.data instanceof ArrayBuffer) {
+                    // 根据协议处理图像二进制流
+                    processBinaryMessage(event.data);
+                } else if (typeof event.data === 'string') {
+                    // 如果服务端发送文本消息 (例如日志或者错误)，在控制台打印但不作为图像处理
+                    console.log('[服务端消息]', event.data);
+                    frameInfoSpan.innerText = `📝 服务端: ${event.data.substring(0, 30)}`;
+                } else {
+                    console.warn('收到非预期数据类型', typeof event.data);
+                }
+            };
+            
+            webSocket.onerror = (error) => {
+                console.error('[客户端] WebSocket 错误:', error);
+                statusTextSpan.innerText = '连接错误';
+                frameInfoSpan.innerText = '连接失败, 检查地址/服务端';
+                placeholderMsg.innerHTML = '⚠️ 连接失败<br>请确认服务端已启动且地址正确<br>协议: WS + 图像流';
+                updateUIState(false, false);
+                activeConnection = false;
+            };
+            
+            webSocket.onclose = (event) => {
+                console.log(`[客户端] 连接关闭, code=${event.code}, reason=${event.reason}`);
+                activeConnection = false;
+                updateUIState(false, false);
+                revokeOldImage();
+                desktopImg.style.display = 'none';
+                placeholderMsg.style.display = 'flex';
+                if (event.code !== 1000) {
+                    placeholderMsg.innerHTML = '🔌 连接已断开，可尝试重新连接<br>' + (event.reason || '服务端关闭或网络异常');
+                } else {
+                    placeholderMsg.innerHTML = '💻 连接已正常关闭<br>点击「连接」重新建立远程桌面';
+                }
+                webSocket = null;
+            };
+            
+        } catch (err) {
+            console.error('创建 WebSocket 失败:', err);
+            updateUIState(false, false);
+            placeholderMsg.innerHTML = '❌ 创建连接失败<br>请检查URL格式';
+            activeConnection = false;
+            webSocket = null;
+        }
+    }
+    
+    // 断开连接
+    function disconnectWebSocket() {
+        if (webSocket) {
+            // 主动关闭, 传递正常关闭码
+            webSocket.close(1000, '用户主动断开');
+            webSocket = null;
+        }
+        activeConnection = false;
+        updateUIState(false, false);
+        revokeOldImage();
+        desktopImg.style.display = 'none';
+        placeholderMsg.style.display = 'flex';
+        placeholderMsg.innerHTML = '💻 已断开连接<br>可重新输入地址连接';
+        frameInfoSpan.innerText = '已断开';
+    }
+    
+    // 绑定UI事件
+    connectBtn.addEventListener('click', () => {
+        let rawUrl = serverUrlInput.value;
+        if (!rawUrl) {
+            placeholderMsg.innerHTML = '⚠️ 请输入服务器地址，例如: localhost:8080 或 192.168.1.100:9090';
+            return;
+        }
+        // 如果已经连接则先断开再连 (保证干净)
+        if (webSocket && (webSocket.readyState === WebSocket.OPEN || webSocket.readyState === WebSocket.CONNECTING)) {
+            disconnectWebSocket();
+            // 稍微延迟后连接，避免冲突
+            setTimeout(() => {
+                connectWebSocket(rawUrl);
+            }, 100);
+        } else {
+            connectWebSocket(rawUrl);
+        }
+    });
+    
+    disconnectBtn.addEventListener('click', () => {
+        disconnectWebSocket();
+    });
+    
+    // 页面关闭前主动释放blob URL
+    window.addEventListener('beforeunload', () => {
+        if (currentImageUrl) {
+            URL.revokeObjectURL(currentImageUrl);
+        }
+        if (webSocket && webSocket.readyState === WebSocket.OPEN) {
+            webSocket.close(1000, '页面关闭');
+        }
+    });
+    
+    // 初始状态: 未连接
+    updateUIState(false, false);
+    placeholderMsg.innerHTML = '💻 远程桌面客户端<br>输入 WebSocket 地址后点击「连接」<br>服务端需推送 4字节长度头+图像数据';
+    
+    // 若用户需要示例，可以在控制台输出使用帮助
+    console.log('%c[远程桌面客户端] 准备就绪\n协议: 服务端发送二进制消息 | 前4字节(uint32 BE) = 图像长度 | 后续为图像数据(JPEG/PNG)', 'color: #88ffaa');
+</script>
+
+<!-- 说明：本客户端通过WebSocket接收二进制流，解析长度头并渲染图像 -->
+</body>
+</html>
