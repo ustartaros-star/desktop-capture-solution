@@ -11,13 +11,13 @@ namespace CommonLibrary.Commons;
 public class MoinitorSerivce
 {
 
-    private readonly MointorDesktopService desktopService;
+    private readonly MoinitorWebDesktopService desktopService;
     private readonly MonitorControlService controlService;
     public MoinitorSerivce(ILog log)
     {
         log ??= new ConsoleLogInfo();
         
-        this.desktopService = new MointorDesktopService(log);
+        this.desktopService = new MoinitorWebDesktopService(log);
         this.controlService = new MonitorControlService(log);
     }
 

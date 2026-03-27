@@ -55,7 +55,7 @@ public class MointorDesktopService
     {
         if (this.Inited)
             return;
-
+        
         this.StopMonitorCamera();
 
         this.encodec ??= CommonExtensions.GetEncoderInfo("image/jpeg");
