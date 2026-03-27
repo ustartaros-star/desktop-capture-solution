@@ -14,11 +14,12 @@ public class MonitorSerivce
 {
 
     private IMonitorDesktopService desktopService;
+    private readonly ILog log;
     private readonly MonitorControlService controlService;
     public MonitorSerivce(ILog log)
     {
         log ??= new ConsoleLogInfo();
-
+        this.log = log;
         this.controlService = new MonitorControlService(log);
     }
 
@@ -26,8 +27,8 @@ public class MonitorSerivce
     {
         this.desktopService = desktopMode switch
         {
-            DesktopMode.Tcp => new MonitorTcpDesktopService(),
-            DesktopMode.WebRct => new MonitorWebDesktopService(),
+            DesktopMode.Tcp => new MonitorTcpDesktopService(this.log),
+            DesktopMode.WebRct => new MonitorWebDesktopService(this.log),
             _ => throw new NotImplementedException(),
         };
         this.desktopService.StartMonitorCamera(picturePort, captureMode);

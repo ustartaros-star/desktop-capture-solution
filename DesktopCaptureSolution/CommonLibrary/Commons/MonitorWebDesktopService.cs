@@ -244,17 +244,21 @@ namespace CommonLibrary.Commons
             // this.CameraManager.OrginBitmapEvent -= CameraManager_OrginBitmapEvent;
             cts?.Cancel();
 
-            foreach (var item in this.tcpClients)
+            if (this.tcpClients.Count > 0)
             {
-                try
+                foreach (var item in this.tcpClients)
                 {
-                    item.Client.CloseAsync(WebSocketCloseStatus.NormalClosure, "服务停止", CancellationToken.None).Wait();
-                    item.Client.Dispose();
-                }
-                catch (Exception)
-                {
+                    try
+                    {
+                        item.Client.CloseAsync(WebSocketCloseStatus.NormalClosure, "服务停止", CancellationToken.None).Wait();
+                        item.Client.Dispose();
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
             }
+            
             this.tcpClients.Clear();
             if (this.listener != null)
             {
