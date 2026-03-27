@@ -13,7 +13,7 @@ using ScreenManagerLibrary.Models;
 
 namespace CommonLibrary.Commons;
 
-public class MointorDesktopService
+public class MonitorTcpDesktopService:IMonitorDesktopService
 {
     private CancellationTokenSource cts;
     private TcpListener listener;
@@ -44,7 +44,7 @@ public class MointorDesktopService
 
     private byte[] cacheBuffer;
 
-    public MointorDesktopService(ILog log = null)
+    public MonitorTcpDesktopService(ILog log = null)
     {
         log ??= new ConsoleLogInfo();
 

@@ -2,6 +2,7 @@
 using System.Windows;
 
 using CommonLibrary.Commons;
+using CommonLibrary.Models;
 
 using GeneralTool.CoreLibrary.Extensions;
 using GeneralTool.CoreLibrary.Logs;
@@ -16,7 +17,7 @@ namespace DesktopRemoteServerApp
     /// </summary>
     public partial class MainWindow : Window
     {
-        private readonly MoinitorSerivce desktopSerivce;
+        private readonly MonitorSerivce desktopSerivce;
         private readonly FileInfoLog log = new("监控服务");
         private readonly ObservableCollection<LogMessageInfo> messages = [];
         public MainWindow()
@@ -26,9 +27,13 @@ namespace DesktopRemoteServerApp
             var arr = Enum.GetValues<CaptureMode>();
             this.CaptureModeBox.ItemsSource = arr;
             this.CaptureModeBox.SelectedIndex = 0;
+
+            this.DesktopModeBox.ItemsSource = Enum.GetValues<DesktopMode>();
+            this.DesktopModeBox.SelectedIndex = 0;
+
             this.Par.Lines = this.messages;
             this.log.LogEvent += this.Log_LogEvent;
-            this.desktopSerivce = new MoinitorSerivce(log);
+            this.desktopSerivce = new MonitorSerivce(log);
 
             Application.Current.DispatcherUnhandledException += this.Current_DispatcherUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += this.CurrentDomain_UnhandledException;
@@ -71,9 +76,10 @@ namespace DesktopRemoteServerApp
             if (this.CaptureButton.Content + "" == "开始采集")
             {
                 var mode = (CaptureMode)this.CaptureModeBox.SelectedItem;
+                var deskMode = (DesktopMode)this.DesktopModeBox.SelectedItem;
                 var imgPort = this.PortImgListenValue.Value.ToInt32();
                 var controlPort = this.PortControlListenValue.Value.ToInt32();
-                this.desktopSerivce.Start(mode, imgPort, controlPort);
+                this.desktopSerivce.Start(mode, deskMode, imgPort, controlPort);
                 this.SettingWrapPanel.IsEnabled = false;
                 this.CaptureButton.Content = "停止采集";
             }
@@ -88,7 +94,7 @@ namespace DesktopRemoteServerApp
 
         private void CaptureButton_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
         {
-            
+
         }
     }
 }

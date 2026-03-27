@@ -13,7 +13,7 @@ using ScreenManagerLibrary.Models;
 
 namespace CommonLibrary.Commons
 {
-    public class MoinitorWebDesktopService
+    public class MonitorWebDesktopService : IMonitorDesktopService
     {
         private CancellationTokenSource cts;
         private HttpListener listener;
@@ -46,7 +46,7 @@ namespace CommonLibrary.Commons
 
         private byte[] cacheBuffer;
 
-        public MoinitorWebDesktopService(ILog log = null)
+        public MonitorWebDesktopService(ILog log = null)
         {
             log ??= new ConsoleLogInfo();
 
@@ -182,7 +182,7 @@ namespace CommonLibrary.Commons
             while (!this.cts.IsCancellationRequested)
             {
                 if (client.Client.State != WebSocketState.Open)
-                { 
+                {
                     this.log.Waring($"客户端 [{remotePoint}] 已断开连接");
                     break;
                 }
