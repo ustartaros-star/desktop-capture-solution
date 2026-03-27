@@ -182,7 +182,7 @@ namespace CommonLibrary.Commons
             while (!this.cts.IsCancellationRequested)
             {
                 if (client.Client.State != WebSocketState.Open)
-                {
+                { 
                     this.log.Waring($"客户端 [{remotePoint}] 已断开连接");
                     break;
                 }
