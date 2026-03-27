@@ -24,10 +24,12 @@ namespace CommonLibrary.Commons
         public bool Inited { get; private set; }
 
         private readonly ILog log;
+
         /// <summary>
         /// 最多6个
         /// </summary>
         private const int maxCpuIDCount = 6;
+
         /// <summary>
         /// 开始的CPUID号
         /// </summary>
@@ -67,7 +69,6 @@ namespace CommonLibrary.Commons
                 encoderParameters.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Compression, 50);
             }
 
-
             cts = new CancellationTokenSource();
 
             //生成一个服务端
@@ -98,11 +99,9 @@ namespace CommonLibrary.Commons
                     var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
                     this.cacheBuffer = buffer;
                 }
-
             }
             catch (Exception)
             {
-
             }
             finally
             {
@@ -211,12 +210,19 @@ namespace CommonLibrary.Commons
                 finally
                 {
                 }
+
                 client.Stopwatch.Stop();
                 //强制发送帧率为60fps
                 var waitTime = maxWaitTime - client.Stopwatch.ElapsedMilliseconds - 1;
                 if (waitTime > 0)
                 {
-                    Thread.Sleep(TimeSpan.FromMilliseconds(waitTime));
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromMilliseconds(waitTime), this.cts.Token);
+                    }
+                    catch (Exception)
+                    {
+                    }
                 }
             }
 
@@ -231,7 +237,6 @@ namespace CommonLibrary.Commons
             if (this.tcpClients.Count > 0)
                 this.tcpClients.Remove(client);
         }
-
 
         //[Route(nameof(StopMonitorCamera), "停止图像监控", Method = HttpMethod.POST)]
         public void StopMonitorCamera()
@@ -248,7 +253,6 @@ namespace CommonLibrary.Commons
                 }
                 catch (Exception)
                 {
-
                 }
             }
             this.tcpClients.Clear();
@@ -260,7 +264,6 @@ namespace CommonLibrary.Commons
                 }
                 catch
                 {
-
                 }
             }
             this.desktopCapture?.StopCapture();
@@ -268,6 +271,5 @@ namespace CommonLibrary.Commons
             this.Inited = false;
             this.log.Waring("图像服务已关闭");
         }
-
     }
 }
