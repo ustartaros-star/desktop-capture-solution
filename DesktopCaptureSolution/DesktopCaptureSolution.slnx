@@ -5,6 +5,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Apps/">
+    <File Path="C:/Users/raozh/Desktop/WebClientDemo.html" />
     <Project Path="CommonLibrary/CommonLibrary.csproj" Id="f2a841cd-d617-4d90-b678-428b48a8b1e4" />
     <Project Path="ConsoleServer/ConsoleServer.csproj" Id="9df19073-2465-40fd-a218-3ae94cc69832" />
     <Project Path="DesktopRemoteServerApp/DesktopRemoteServerApp.csproj" Id="3e677b3b-2b64-413d-aeb3-e8a9a21e65de" />
