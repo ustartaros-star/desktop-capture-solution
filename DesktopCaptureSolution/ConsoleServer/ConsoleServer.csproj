@@ -15,4 +15,10 @@
     <ProjectReference Include="..\CommonLibrary\CommonLibrary.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="GeneralTool.CoreLibrary">
+      <HintPath>..\Dlls\GeneralTool.CoreLibrary.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

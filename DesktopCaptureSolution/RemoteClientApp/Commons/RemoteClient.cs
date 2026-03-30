@@ -1,9 +1,4 @@
-﻿using System.Windows.Media;
-using System.Windows.Media.Imaging;
-
-using RemoteClientApp.Models;
-
-using static RemoteClientApp.Models.Enums;
+﻿using static RemoteClientApp.Models.Enums;
 
 namespace RemoteClientApp.Commons;
 
