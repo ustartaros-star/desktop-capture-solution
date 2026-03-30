@@ -9,11 +9,10 @@ public static class NetworkStreamExtentions
     {
         byte[] array = new byte[dataLength];
         int num = 0;
-        int num2 = 0;
         DateTime now = DateTime.Now;
         do
         {
-            num2 = stream.Read(array, num, dataLength - num);
+            var num2 = stream.Read(array, num, dataLength - num);
             if (num2 == 0)
             {
                 break;

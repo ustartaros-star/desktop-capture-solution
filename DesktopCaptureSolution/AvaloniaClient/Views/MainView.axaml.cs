@@ -49,8 +49,7 @@ public partial class MainView : UserControl
         {
             var ip = this.IPTxt.Text.Trim();
             var imgPort = (int)this.PortImgListenValue.Value;
-            var controlPort = (int)this.PortControlListenValue.Value;
-
+           
             try
             {
                 this.client.Start(ip, imgPort);
@@ -59,7 +58,7 @@ public partial class MainView : UserControl
                 this.connected = true;
                 this.canMouse = true;
             }
-            catch (Exception ex)
+            catch (Exception)
             {
                 
             }
