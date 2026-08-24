@@ -53,10 +53,14 @@
             <WrapPanel Orientation="Horizontal"
                        x:Name="SettingWrapPanel">
 
+                <CheckBox Content="选择H264编码"
+                          IsChecked="False"
+                          x:Name="H264Box"
+                          VerticalAlignment="Center" />
                 <TextBlock Text="连接IP:" />
                 <TextBox x:Name="IPTxt"
                          Width="120"
-                         Text="192.168.31.220"
+                         Text="192.168.31.162"
                          KeyDown="TxtKeyDown"
                          KeyUp="TxtKeyUp" />
 
@@ -92,6 +96,7 @@
                             ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"
                             PreviewMouseWheel="DesktopImage_MouseWheel"
                             MouseWheelScaleEvent="DesktopImage_MouseWheelScaleEvent"/>
+
 
     </DockPanel>
 </Window>

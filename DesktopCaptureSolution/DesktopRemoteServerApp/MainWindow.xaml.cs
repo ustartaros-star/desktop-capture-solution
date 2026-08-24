@@ -79,7 +79,7 @@ namespace DesktopRemoteServerApp
                 var deskMode = (DesktopMode)this.DesktopModeBox.SelectedItem;
                 var imgPort = this.PortImgListenValue.Value.ToInt32();
                 var controlPort = this.PortControlListenValue.Value.ToInt32();
-                this.desktopSerivce.Start(mode, deskMode, imgPort, controlPort);
+                this.desktopSerivce.Start(mode, deskMode, imgPort, controlPort,this.H264Box.IsChecked.Value? "E:\\Software\\ffmpeg-9.0.1-full_build-shared" : null);
                 this.SettingWrapPanel.IsEnabled = false;
                 this.CaptureButton.Content = "停止采集";
             }

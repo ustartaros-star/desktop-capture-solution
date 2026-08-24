@@ -1,6 +1,8 @@
 ﻿using System.Net;
 using System.Net.Sockets;
 
+using CommonLibrary.FFMpegs;
+
 using GeneralTool.CoreLibrary.SocketLib;
 
 namespace RemoteClientApp.Commons;
@@ -37,24 +39,62 @@ public class RemoteCaptureClient
         await client.ConnectAsync(ipAdd, port);
         this.stream = this.client.GetStream();
 
-        //获取尺寸
-        //this.LoadSize();
-        this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
-        this.showImgThread.Start();
+        if (!StaticPropertys.IsFFMpeg)
+        {
+            //获取尺寸
+            this.showImgThread = new Thread(this.ShowImageMethod) { IsBackground = true };
+            this.showImgThread.Start();
 
-        this.loadImgThread = new Thread(this.LoadImageAsync) { IsBackground = true };
-        this.loadImgThread.Start();
+            this.loadImgThread = new Thread(this.LoadImageAsync) { IsBackground = true };
+            this.loadImgThread.Start();
+        }
+        else
+        {
+            this.loadImgThread = new Thread(this.LoadImageH264Async) { IsBackground = true };
+            this.loadImgThread.Start();
+        }
+       
     }
 
-    private void LoadSize()
+    private void LoadImageH264Async()
     {
-        var lenBuf = this.stream.ReadBytes(4);
-        var len = BitConverter.ToInt32(lenBuf, 0);
-        var packBuf = this.stream.ReadBytes(len);
-        var x = BitConverter.ToInt32(packBuf, 0);
-        var y = BitConverter.ToInt32(packBuf, 4);
+        this.rec_start_time = DateTime.Now;
+        while (!this.cts.IsCancellationRequested)
+        {
 
-        this.Size = new Size(x, y);
+            // 处理接收到的数据，这里简单保存为文件
+            try
+            {
+                // 接收数据长度（假设长度用 4 字节的整数表示）
+                byte[] lengthBuffer = this.stream.ReadBytes(4);
+
+                if (lengthBuffer.Length != 4)
+                {
+                    Console.WriteLine("接收数据长度时出错。");
+                    stream.Close();
+                    client.Close();
+                    return;
+                }
+                int dataLength = BitConverter.ToInt32(lengthBuffer, 0);
+
+                if (dataLength == 0)
+                {
+                    break;
+                }
+                var dataBuffer = this.stream.ReadBytes(dataLength);
+                this.FrameEvent?.Invoke(this, dataBuffer);
+                //更新帧率
+                this.UpdateRecFrame();
+              
+            }
+            catch
+            {
+                break;
+            }
+        }
+
+        this.LostConnectedEvent?.Invoke(this, EventArgs.Empty);
+        this.cts?.Cancel();
     }
 
     private static IPAddress GetIPAddress(string text)

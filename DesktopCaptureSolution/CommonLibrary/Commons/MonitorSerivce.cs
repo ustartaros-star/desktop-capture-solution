@@ -1,4 +1,5 @@
-﻿using CommonLibrary.Models;
+﻿using CommonLibrary.FFMpegs;
+using CommonLibrary.Models;
 
 using GeneralTool.CoreLibrary.Interfaces;
 using GeneralTool.CoreLibrary.Logs;
@@ -18,13 +19,23 @@ public class MonitorSerivce
     private readonly MonitorControlService controlService;
     public MonitorSerivce(ILog log)
     {
+
         log ??= new ConsoleLogInfo();
         this.log = log;
         this.controlService = new MonitorControlService(log);
     }
 
-    public void Start(CaptureMode captureMode, DesktopMode desktopMode, int picturePort, int controlPort)
+    public void Start(CaptureMode captureMode, DesktopMode desktopMode, int picturePort, int controlPort, string ffmpegPath = null)
     {
+        if (!string.IsNullOrWhiteSpace(ffmpegPath))
+        {
+            StaticPropertys.RootPath = ffmpegPath;
+            StaticPropertys.IsFFMpeg = true;
+        }
+        else
+        {
+            StaticPropertys.IsFFMpeg = false;
+        }
         this.desktopService = desktopMode switch
         {
             DesktopMode.Tcp => new MonitorTcpDesktopService(this.log),

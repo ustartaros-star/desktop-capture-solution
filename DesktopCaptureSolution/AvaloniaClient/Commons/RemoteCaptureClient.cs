@@ -48,16 +48,6 @@ public class RemoteCaptureClient
         this.loadImgThread.Start();
     }
 
-    private void LoadSize()
-    {
-        var lenBuf = this.stream.ReadBytes(4);
-        var len = BitConverter.ToInt32(lenBuf, 0);
-        var packBuf = this.stream.ReadBytes(len);
-        var x = BitConverter.ToInt32(packBuf, 0);
-        var y = BitConverter.ToInt32(packBuf, 4);
-
-        this.Size = new Size(x, y);
-    }
 
     private static IPAddress GetIPAddress(string text)
     {
@@ -132,6 +122,8 @@ public class RemoteCaptureClient
                 {
                     break;
                 }
+
+
                 var dataBuffer = this.stream.ReadBytes(dataLength);
 
                 //更新帧率

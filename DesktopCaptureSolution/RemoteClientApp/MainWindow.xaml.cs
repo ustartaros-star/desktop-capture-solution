@@ -1,8 +1,15 @@
 ﻿using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Media3D;
+using System.Windows.Threading;
+
+using CommonLibrary.FFMpegs;
 
 using GeneralTool.CoreLibrary.Extensions;
 
@@ -24,11 +31,13 @@ namespace RemoteClientApp
         private readonly RemoteClient client = new();
         private bool connected;
         private bool canMouse;
-
+        private bool _isProcessing = false;
 
         public MainWindow()
         {
             InitializeComponent();
+
+
             this.client.CaptureFrameEvent += this.Client_CaptureFrameEvent;
             this.client.LostConnectedEvent += this.Client_LostConnectedEvent;
             this.DesktopImage.KeyDown += this.DesktopImage_KeyDown;
@@ -41,12 +50,13 @@ namespace RemoteClientApp
             TaskScheduler.UnobservedTaskException += this.TaskScheduler_UnobservedTaskException;
         }
 
+
         private void Client_LostConnectedEvent(object sender, EventArgs e)
         {
             this.StopMethod();
         }
 
-        
+
 
         private void TaskScheduler_UnobservedTaskException(object sender, UnobservedTaskExceptionEventArgs e)
         {
@@ -88,7 +98,7 @@ namespace RemoteClientApp
                 this.DesktopImage.CanMoveImage = true;
             }
 
-            
+
             System.Windows.Forms.Keys winFormsKey = (System.Windows.Forms.Keys)KeyInterop.VirtualKeyFromKey(e.Key);
             if (this.modifyKeys.Contains(winFormsKey))
                 this.pressKes.Add(winFormsKey);
@@ -130,34 +140,84 @@ namespace RemoteClientApp
 
         }
 
-
+        private readonly DynamicH264Decoder decoder = new();
+        private WriteableBitmap writeable;
         private void Client_CaptureFrameEvent(object sender, byte[] datas)
         {
-            this.Dispatcher.Invoke(() =>
+            //this.Dispatcher.BeginInvoke(() =>
+            //{
+            try
             {
-                try
-                {
-                    using var ms = new MemoryStream(datas);
-                   // var stride = e.Size.Width; // 4 bytes per pixel in BGRA format
-
-                    // 创建 BitmapFrame（会自动根据流格式解码）
-                    var frame = BitmapFrame.Create(ms, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
-
-                    // 冻结以便跨线程使用（可选）
-                    frame.Freeze();
-                    this.DesktopImage.ImageSource = frame;
-                }
-                catch (Exception)
+                if (!StaticPropertys.IsFFMpeg)
                 {
 
-                    throw;
+                    // 异步更新 UI（不阻塞后台线程）
+                    this.Dispatcher.Invoke(() =>
+                    {
+                        using var ms = new MemoryStream(datas);
+                        // var stride = e.Size.Width; // 4 bytes per pixel in BGRA format
+
+                        // 创建 BitmapFrame（会自动根据流格式解码）
+                        var frame = BitmapFrame.Create(ms, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+
+                        // 冻结以便跨线程使用（可选）
+                        frame.Freeze();
+                        this.DesktopImage.ImageSource = frame;
+                    });
                 }
-                finally
-                {
-                    // Thread.Sleep(10);
+                else
+                { // 2. 解析头部
+                    var span = datas.AsSpan();
+                    var width = BitConverter.ToInt32(span[..4]);
+                    var height = BitConverter.ToInt32(span.Slice(4, 4));
+                    var pixelStep = BitConverter.ToInt32(span.Slice(8, 4));
+
+                    // 3. 解码
+                    byte[] buffer = decoder.Decode(span[12..], width, height, pixelStep);
+                    if (buffer == null) return;
+                    // 始终保存最新帧
+                    if (!_isProcessing)
+                    {
+                        _isProcessing = true;
+                        try
+                        {
+                            var pixelFormat = pixelStep == 3 ? PixelFormats.Bgr24 : PixelFormats.Bgr32;
+
+                            this.Dispatcher.Invoke(() =>
+                            {
+                                if (this.writeable == null || this.writeable.Width != width || this.writeable.Height != height)
+                                {
+                                    this.writeable = new WriteableBitmap(width, height, 96, 96, pixelFormat, null);
+
+                                    this.DesktopImage.Source = this.writeable;
+                                }
+                                //更新
+                                this.writeable.WritePixels(new Int32Rect(0, 0, width, height), buffer, this.writeable.BackBufferStride, 0);
+                            });
+
+                        }
+                        finally
+                        {
+                            _isProcessing = false;
+                        }
+                    }
+                    else
+                    {
+                        Trace.WriteLine("丢弃一帧");
+                    }
+
                 }
-            });
+
+            }
+            catch (Exception)
+            {
+            }
+            finally
+            {
+            }
+            //});
         }
+
 
         private void CaptureMethod(object sender, RoutedEventArgs e)
         {
@@ -169,6 +229,16 @@ namespace RemoteClientApp
 
                 try
                 {
+                    if (this.H264Box.IsChecked.Value)
+                    {
+                        StaticPropertys.RootPath = @"E:\Software\ffmpeg-9.0.1-full_build-shared";
+                        StaticPropertys.IsFFMpeg = true;
+                    }
+                    else
+                    {
+                        StaticPropertys.IsFFMpeg = false;
+                    }
+
                     this.client.Start(ip, imgPort, controlPort);
                     this.SettingWrapPanel.IsEnabled = false;
                     this.CaptureButton.Content = "断开设备";
@@ -196,7 +266,7 @@ namespace RemoteClientApp
                 this.connected = false;
                 this.canMouse = false;
             });
-            
+
         }
 
 

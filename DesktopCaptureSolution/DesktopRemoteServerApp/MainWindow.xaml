@@ -43,8 +43,14 @@
     <DockPanel>
         <WrapPanel Orientation="Horizontal"
                    DockPanel.Dock="Bottom">
+            
             <WrapPanel Orientation="Horizontal"
                        x:Name="SettingWrapPanel">
+
+                <CheckBox Content="选择H264编码"
+                          IsChecked="False"
+                          x:Name="H264Box" 
+                          VerticalAlignment="Center"/>
                 <TextBlock Text="选择数据模式:" />
                 <ComboBox x:Name="DesktopModeBox"
                           Width="120" />

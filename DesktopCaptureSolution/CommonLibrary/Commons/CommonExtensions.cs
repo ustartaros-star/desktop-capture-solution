@@ -3,6 +3,10 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 
+using CommonLibrary.FFMpegs;
+
+using ModelLibrary;
+
 namespace CommonLibrary.Commons;
 
 internal static class CommonExtensions
@@ -45,4 +49,16 @@ internal static class CommonExtensions
         return (ulong)(num | (1L << id));
     }
 
+    public static byte[] CompressBitmapToPngAndDeflate(CaptureFrame e, ImageCodecInfo encodec, EncoderParameters encoderParameters)
+    {
+        using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
+        return CompressBitmapToPngAndDeflate(map, encodec, encoderParameters);
+    }
+
+
+    private static readonly DynamicH264Encoder h264encoder = new();
+    public static byte[] CompressBitmapToPngAndDeflateByH264FFMpeg(CaptureFrame e)
+    {
+        return h264encoder.Encode(e);
+    }
 }

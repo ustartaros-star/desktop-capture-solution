@@ -6,6 +6,7 @@
 		<Nullable>disable</Nullable>
 		<UseWPF>true</UseWPF>
 		<UseWindowsForms>true</UseWindowsForms>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -16,6 +17,10 @@
 		<Reference Include="GeneralTool.CoreLibrary">
 			<HintPath>..\Dlls\GeneralTool.CoreLibrary.dll</HintPath>
 		</Reference>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <PackageReference Include="FFmpeg.AutoGen" Version="9.0.1.1" />
 	</ItemGroup>
 
 </Project>

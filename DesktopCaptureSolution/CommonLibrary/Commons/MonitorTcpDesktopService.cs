@@ -1,25 +1,33 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 
+using CommonLibrary.FFMpegs;
 using CommonLibrary.Models;
 
 using GeneralTool.CoreLibrary.Interfaces;
 using GeneralTool.CoreLibrary.Logs;
+using GeneralTool.CoreLibrary.SocketLib;
+
+using ModelLibrary;
 
 using ScreenManagerLibrary;
 using ScreenManagerLibrary.Models;
 
+using Windows.Media.Protection.PlayReady;
+
 namespace CommonLibrary.Commons;
 
-public class MonitorTcpDesktopService:IMonitorDesktopService
+public class MonitorTcpDesktopService : IMonitorDesktopService
 {
     private CancellationTokenSource cts;
     private TcpListener listener;
     private ImageCodecInfo encodec;
     private EncoderParameters encoderParameters;
-    private readonly List<RemoteInfo> tcpClients = [];
+    private readonly ConcurrentDictionary<string,RemoteInfo> tcpClients = [];
     private readonly DesktopCaptureManager desktopCapture = new();
     public bool Inited { get; private set; }
 
@@ -43,7 +51,6 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
     /// </summary>
 
     private byte[] cacheBuffer;
-
     public MonitorTcpDesktopService(ILog log = null)
     {
         log ??= new ConsoleLogInfo();
@@ -55,7 +62,7 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
     {
         if (this.Inited)
             return;
-        
+
         this.StopMonitorCamera();
 
         this.encodec ??= CommonExtensions.GetEncoderInfo("image/jpeg");
@@ -73,7 +80,7 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
         //生成一个服务端
         this.listener = new TcpListener(IPAddress.Any, cameraPort);
 
-        this.listener.Start();  
+        this.listener.Start();
         new Thread(this.AcceptClientThreadMethod) { IsBackground = true }.Start();
         //this.listener.BeginAcceptTcpClient(this.AcceptClientMethod, null);
         //this.CameraManager.OrginBitmapEvent += CameraManager_OrginBitmapEvent;
@@ -90,20 +97,75 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
         {
             if (this.tcpClients.Count > 0)
             {
-                using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
-                var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
-                this.cacheBuffer = buffer;
-            }   
+                if (StaticPropertys.IsFFMpeg)
+                {
+                    //如果为h264直接同步发送给客户端
+                    var buffer = CommonExtensions.CompressBitmapToPngAndDeflateByH264FFMpeg(e);
+
+                    var removes = new List<string>();
+                   
+                    foreach (var item in this.tcpClients)
+                    {
+                        if(!item.Value.Client.Connected)
+                        {
+                            removes.Add(item.Key);
+                            continue;
+                        }
+                        SendBufferByH264(item.Value, e, buffer);
+
+                    }
+
+                    if (removes.Count > 0)
+                    {
+                        foreach (var item in removes)
+                        {
+                            this.tcpClients.TryRemove(item, out _);
+                        }
+                    }
+                    removes.Clear();
+
+                }
+                else
+                {
+                    var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(e, this.encodec, this.encoderParameters);
+                    this.cacheBuffer = buffer;
+                }
+
+            }
 
         }
         catch (Exception)
         {
-            
+
         }
         finally
         {
             e.Dispose();
         }
+    }
+
+    private static void SendBufferByH264(RemoteInfo client, CaptureFrame e, byte[] buffer)
+    {
+        int len = buffer.Length + 4 + 4 + 4; //多加12个字节
+       
+        byte[] lengthBytes = BitConverter.GetBytes(len);
+        client.Stream.Write(lengthBytes, 0, lengthBytes.Length);
+
+        if (StaticPropertys.IsFFMpeg)
+        {
+            //发送头部信息
+            var width = e.Size.Width;
+            var height = e.Size.Height;
+            var wBuf = BitConverter.GetBytes(width);
+            var hBuf = BitConverter.GetBytes(height);
+            var stepBuf = BitConverter.GetBytes(e.FrameStep);
+            client.Stream.Write(wBuf);
+            client.Stream.Write(hBuf);
+            client.Stream.Write(stepBuf);
+        }
+
+        // 发送图片数据
+        client.Stream.Write(buffer, 0, buffer.Length);
     }
 
     private void AcceptClientThreadMethod()
@@ -130,12 +192,13 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
                     Stream = tcpClient.GetStream(),
                     CpuID = index,
                 };
-                this.tcpClients.Add(info);
-                
+                this.tcpClients.TryAdd(remotePoint,info);
+
                 //向客户端发送尺寸信息
                 //this.SendDesktopSize(info);
 
-                new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
+                if (!StaticPropertys.IsFFMpeg)
+                    new Thread(this.ExecuteClientAsync) { IsBackground = true }.Start(info);
                 this.log.Info($"[{remotePoint}] 已连接...");
             }
             catch (Exception ex)
@@ -144,24 +207,6 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
                 this.log.Waring($"[{remotePoint}] 已断开...");
             }
         }
-    }
-
-    private void SendDesktopSize(RemoteInfo info)
-    {
-        var size = this.desktopCapture.CaptureSize;
-        byte[] xBuf = BitConverter.GetBytes(size.Width);
-        byte[] yBuf = BitConverter.GetBytes(size.Height);
-
-        // 创建目标数组
-        byte[] result = new byte[xBuf.Length + yBuf.Length];
-
-        // 复制数据
-        Buffer.BlockCopy(xBuf, 0, result, 0, xBuf.Length);
-        Buffer.BlockCopy(yBuf, 0, result, xBuf.Length, yBuf.Length);
-
-        var lenBuf = BitConverter.GetBytes(result.Length);
-        info.Stream.Write(lenBuf);
-        info.Stream.Write(result);
     }
 
     private void ExecuteClientAsync(object state)
@@ -186,7 +231,9 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
             try
             {
                 var buffer = this.cacheBuffer;
-                byte[] lengthBytes = BitConverter.GetBytes(buffer.Length);
+                int len = buffer.Length;
+               
+                byte[] lengthBytes = BitConverter.GetBytes(len);
                 client.Stream.Write(lengthBytes, 0, lengthBytes.Length);
 
                 // 发送图片数据
@@ -210,8 +257,10 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
             }
         }
         if (this.tcpClients.Count > 0)
-            this.tcpClients.Remove(client);
+            this.tcpClients.TryRemove(remotePoint,out _);
     }
+
+  
 
 
     //[Route(nameof(StopMonitorCamera), "停止图像监控", Method = HttpMethod.POST)]
@@ -224,8 +273,8 @@ public class MonitorTcpDesktopService:IMonitorDesktopService
         {
             try
             {
-                item.Client.Close();
-                item.Client.Dispose();
+                item.Value.Client.Close();
+                item.Value.Client.Dispose();
             }
             catch (Exception)
             {
