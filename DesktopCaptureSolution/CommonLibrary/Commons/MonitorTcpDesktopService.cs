@@ -104,6 +104,7 @@ public class MonitorTcpDesktopService : IMonitorDesktopService
 
                     var removes = new List<string>();
                    
+                   
                     foreach (var item in this.tcpClients)
                     {
                         if(!item.Value.Client.Connected)

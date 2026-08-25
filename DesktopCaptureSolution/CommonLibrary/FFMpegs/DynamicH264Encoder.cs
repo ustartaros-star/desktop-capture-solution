@@ -98,8 +98,8 @@ public unsafe class DynamicH264Encoder(int fps = 30, int bitrate = 5_000_000) : 
 
         // 直接将指针传入 sws_scale，无需 fixed
         byte* srcPtr = (byte*)bgrPtr;
-        byte*[] srcData = { srcPtr };
-        int[] srcLinesize = { stride };
+        byte*[] srcData = [srcPtr];
+        int[] srcLinesize = [stride];
 
         av_frame_make_writable(_frame);
         byte*[] dstData = [_frame->data[0], _frame->data[1], _frame->data[2]];
@@ -136,19 +136,28 @@ public unsafe class DynamicH264Encoder(int fps = 30, int bitrate = 5_000_000) : 
         //Trace.WriteLine($"Encoded merged size: {merged.Length}");
         return merged;
     }
-    public byte[] Encode(byte[] bgrData, int width, int height)
+
+    public byte[] Encode(byte[] bgrData, int width, int height, int bytesPerPixel = 3)
     {
         watch.Restart();
-        //if (bgrData.Length != width * height * 3)
-        //    throw new ArgumentException("BGR数据长度不正确");
+        if (bytesPerPixel == 3)
+        {
+            this.SrcFomart = AVPixelFormat.AV_PIX_FMT_BGR24;
+        }
+        else if (bytesPerPixel == 4)
+        {
+            this.SrcFomart = AVPixelFormat.AV_PIX_FMT_BGRA;
+        }
+        else throw new Exception("不支持的图像编码格式,只能24位BGR或32位RGBA");
 
         if (_codecContext == null || _currentWidth != width || _currentHeight != height)
             Initialize(width, height);
 
+        var stride = width * bytesPerPixel;
         fixed (byte* pBgr = bgrData)
         {
             byte*[] srcData = [pBgr];
-            int[] srcLinesize = [width * 3];
+            int[] srcLinesize = [stride];
             av_frame_make_writable(_frame);
             byte*[] dstData = [_frame->data[0], _frame->data[1], _frame->data[2]];
             int[] dstLinesize = [_frame->linesize[0], _frame->linesize[1], _frame->linesize[2]];
