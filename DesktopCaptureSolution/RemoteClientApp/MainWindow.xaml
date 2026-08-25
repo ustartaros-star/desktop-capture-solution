@@ -46,21 +46,43 @@
                     Value="0 0 0 1" />
         </Style>
     </Window.Resources>
-    <DockPanel>
+    <Grid ColumnDefinitions="*,auto">
 
-        <WrapPanel Orientation="Horizontal"
-                   DockPanel.Dock="Bottom">
-            <WrapPanel Orientation="Horizontal"
-                       x:Name="SettingWrapPanel">
+        <g:ImageViewControl x:Name="DesktopImage"
+                            Grid.Column="0"
+                            ToolExpanderVisibility="Collapsed"
+                            CanMoveImage="False"
+                            CanImageDraw="False"
+                            CanMouseWheel="False"
+                            ImageMouseDownEvent="DesktopImage_ImageMouseDownEvent"
+                            ImageMouseMoveEvent="DesktopImage_ImageMouseMoveEvent"
+                            ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"
+                            PreviewMouseWheel="DesktopImage_MouseWheel"
+                            MouseWheelScaleEvent="DesktopImage_MouseWheelScaleEvent" />
+
+        <StackPanel Grid.Column="1"
+                    Orientation="Vertical">
+            <StackPanel x:Name="SettingWrapPanel"
+                        Orientation="Vertical">
 
                 <CheckBox Content="选择H264编码"
                           IsChecked="False"
                           x:Name="H264Box"
                           VerticalAlignment="Center" />
+
+                <TextBlock Text="ffmpeg目录路径"
+                           IsEnabled="{Binding ElementName=H264Box,Path=IsChecked}" />
+                <TextBox TextWrapping="NoWrap"
+                         Margin="5"
+                         x:Name="FFmpegDirBox"
+                         Width="150"
+                         IsEnabled="{Binding ElementName=H264Box,Path=IsChecked}"
+                         Text="E:\Software\ffmpeg-9.0.1-full_build-shared" />
+
                 <TextBlock Text="连接IP:" />
                 <TextBox x:Name="IPTxt"
                          Width="120"
-                         Text="192.168.31.162"
+                         Text="192.168.31.179"
                          KeyDown="TxtKeyDown"
                          KeyUp="TxtKeyUp" />
 
@@ -79,24 +101,13 @@
                                   Value="11212"
                                   Margin="5"
                                   Height="25" />
-            </WrapPanel>
+            </StackPanel>
 
             <Button Content="连接设备"
                     x:Name="CaptureButton"
-                    Click="CaptureMethod"/>
-        </WrapPanel>
+                    Click="CaptureMethod" />
+        </StackPanel>
 
-        <g:ImageViewControl x:Name="DesktopImage"
-                            ToolExpanderVisibility="Collapsed" 
-                            CanMoveImage="False"
-                            CanImageDraw="False"
-                            CanMouseWheel="False"
-                            ImageMouseDownEvent="DesktopImage_ImageMouseDownEvent"
-                            ImageMouseMoveEvent="DesktopImage_ImageMouseMoveEvent"
-                            ImageMouseUpEvent="DesktopImage_ImageMouseUpEvent"
-                            PreviewMouseWheel="DesktopImage_MouseWheel"
-                            MouseWheelScaleEvent="DesktopImage_MouseWheelScaleEvent"/>
+    </Grid>
 
-
-    </DockPanel>
 </Window>

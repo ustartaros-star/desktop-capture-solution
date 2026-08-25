@@ -40,53 +40,13 @@
         </Style>
     </Window.Resources>
 
-    <DockPanel>
-        <WrapPanel Orientation="Horizontal"
-                   DockPanel.Dock="Bottom">
-            
-            <WrapPanel Orientation="Horizontal"
-                       x:Name="SettingWrapPanel">
-
-                <CheckBox Content="选择H264编码"
-                          IsChecked="False"
-                          x:Name="H264Box" 
-                          VerticalAlignment="Center"/>
-                <TextBlock Text="选择数据模式:" />
-                <ComboBox x:Name="DesktopModeBox"
-                          Width="120" />
-
-                <TextBlock Text="选择采集模式:" />
-                <ComboBox x:Name="CaptureModeBox"
-                          Width="120" />
-
-                <TextBlock Text="监听画面端口:" />
-                <g:NumericControl x:Name="PortImgListenValue"
-                                  Min="1000"
-                                  Max="65535"
-                                  Value="11211"
-                                  Margin="5" 
-                                  Height="25"/>
-
-                <TextBlock Text="监听控制端口:" />
-                <g:NumericControl x:Name="PortControlListenValue"
-                                  Min="1000"
-                                  Max="65535"
-                                  Value="11212"
-                                  Margin="5"
-                                  Height="25" />
-            </WrapPanel>
-
-            <Button Content="开始采集"
-                    x:Name="CaptureButton"
-                    Click="CaptureMethod" 
-                    MouseDown="CaptureButton_MouseDown"/>
-        </WrapPanel>
+    <Grid ColumnDefinitions="* auto">
 
         <ScrollViewer VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Auto"
                       CanContentScroll="True"
                       x:Name="LogScoll"
-                      DockPanel.Dock="Top"
+                      Grid.Column="0"
                       dp:ScrollViewerExtensions.AlwaysScrollToEnd="True">
 
             <RichTextBox  IsReadOnly="True"
@@ -107,5 +67,57 @@
 
             </RichTextBox>
         </ScrollViewer>
-    </DockPanel>
+
+        <StackPanel Orientation="Vertical"
+                    Grid.Column="1">
+
+            <StackPanel x:Name="SettingWrapPanel">
+
+                <CheckBox Content="选择H264编码"
+                          IsChecked="False"
+                          x:Name="H264Box"
+                          HorizontalAlignment="Left"
+                          VerticalAlignment="Center" />
+
+                <TextBlock Text="ffmpeg目录路径"
+                           IsEnabled="{Binding ElementName=H264Box,Path=IsChecked}" />
+                <TextBox Width="{Binding ElementName=DesktopModeBox,Path=ActualWidth}"
+                         TextWrapping="NoWrap"
+                         Margin="5"
+                         x:Name="FFmpegDirBox"
+                         IsEnabled="{Binding ElementName=H264Box,Path=IsChecked}"
+                         Text="E:\Software\ffmpeg-9.0.1-full_build-shared" />
+
+                <TextBlock Text="选择数据模式:" />
+                <ComboBox x:Name="DesktopModeBox"
+                          Width="120" />
+
+                <TextBlock Text="选择采集模式:" />
+                <ComboBox x:Name="CaptureModeBox"
+                          Width="120" />
+
+                <TextBlock Text="监听画面端口:" />
+                <g:NumericControl x:Name="PortImgListenValue"
+                                  Min="1000"
+                                  Max="65535"
+                                  Value="11211"
+                                  Margin="5"
+                                  Height="25" />
+
+                <TextBlock Text="监听控制端口:" />
+                <g:NumericControl x:Name="PortControlListenValue"
+                                  Min="1000"
+                                  Max="65535"
+                                  Value="11212"
+                                  Margin="5"
+                                  Height="25" />
+            </StackPanel>
+
+            <Button Content="开始采集"
+                    x:Name="CaptureButton"
+                    Click="CaptureMethod"
+                    MouseDown="CaptureButton_MouseDown" />
+        </StackPanel>
+
+    </Grid>
 </Window>

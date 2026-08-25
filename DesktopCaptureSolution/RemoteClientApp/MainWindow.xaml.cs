@@ -231,7 +231,7 @@ namespace RemoteClientApp
                 {
                     if (this.H264Box.IsChecked.Value)
                     {
-                        StaticPropertys.RootPath = @"E:\Software\ffmpeg-9.0.1-full_build-shared";
+                        StaticPropertys.RootPath =this.FFmpegDirBox.Text.Trim();
                         StaticPropertys.IsFFMpeg = true;
                     }
                     else
