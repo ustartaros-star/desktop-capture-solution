@@ -142,7 +142,12 @@ public class MonitorDxgiCapture : IDesktopCapture
 
     private static CaptureFrame CloneFrame(CaptureFrame frame)
     {
-        return new ModelLibrary.CaptureFrame() { FrameData = frame.FrameData, Size = frame.Size, FrameStep = frame.FrameStep };
+        var model = new ModelLibrary.CaptureFrame() {  Size = frame.Size, FrameStep = frame.FrameStep };
+        var len = frame.Size.Width * frame.Size.Height * frame.FrameStep;
+        var data = Marshal.AllocHGlobal(len);
+        Win32API.CopyMemory(data, frame.FrameData, len);
+        model.FrameData = data;
+        return model;
     }
 
 

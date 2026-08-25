@@ -74,7 +74,7 @@
             <StackPanel x:Name="SettingWrapPanel">
 
                 <CheckBox Content="选择H264编码"
-                          IsChecked="False"
+                          IsChecked="True"
                           x:Name="H264Box"
                           HorizontalAlignment="Left"
                           VerticalAlignment="Center" />
