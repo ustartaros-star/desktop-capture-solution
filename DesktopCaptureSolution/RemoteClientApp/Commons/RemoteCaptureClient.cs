@@ -224,7 +224,7 @@ public class RemoteCaptureClient
     {
         try
         {
-            this.cts.Cancel();
+            this.cts?.Cancel();
             this.client?.Close();
             this.client?.Dispose();
         }

@@ -79,14 +79,18 @@ public class MonitorDxgiCapture : IDesktopCapture
     }
 
     #region 私有方法
-
+    private CaptureFrame _lastFrame;   // 新增字段，保存最近一帧数据
     //[HandleProcessCorruptedStateExceptions]
     private CaptureFrame CaptureFrame()
     {
         try
         {
             var result = _mDeskDupl.TryAcquireNextFrame(TimeOut, out _, out var desktopResource);
-            if (result.Failure) return null;
+            if (result.Failure)
+            {
+                // 超时或无更新：返回缓存的上一帧（如果存在）
+                return CloneFrame(this._lastFrame);  // 需要实现 Clone 方法，复制数据指针
+            }
 
             using var tempTexture = desktopResource?.QueryInterface<Texture2D>();
             //拷贝图像纹理：GPU硬件加速的纹理复制
@@ -120,6 +124,10 @@ public class MonitorDxgiCapture : IDesktopCapture
             _mDevice.ImmediateContext.UnmapSubresource(_desktopImageTexture, 0);
             //释放帧
             _mDeskDupl.ReleaseFrame();
+
+            // 更新缓存（需释放旧缓存）
+            _lastFrame?.Dispose();
+            _lastFrame = CloneFrame(captureFrame);  // 或者直接持有引用，但要小心生命周期
             return captureFrame;
         }
         catch (AccessViolationException)
@@ -132,7 +140,10 @@ public class MonitorDxgiCapture : IDesktopCapture
         }
     }
 
-
+    private static CaptureFrame CloneFrame(CaptureFrame frame)
+    {
+        return new ModelLibrary.CaptureFrame() { FrameData = frame.FrameData, Size = frame.Size, FrameStep = frame.FrameStep };
+    }
 
 
     #endregion
@@ -207,7 +218,7 @@ public class MonitorDxgiCapture : IDesktopCapture
         return captureFrame != null;
     }
 
-    
+
 
     #endregion
 
