@@ -95,6 +95,7 @@ public class MonitorTcpDesktopService : IMonitorDesktopService
         //发送图片
         try
         {
+            
             if (this.tcpClients.Count > 0)
             {
                 if (StaticPropertys.IsFFMpeg)
@@ -103,8 +104,8 @@ public class MonitorTcpDesktopService : IMonitorDesktopService
                     var buffer = CommonExtensions.CompressBitmapToPngAndDeflateByH264FFMpeg(e);
 
                     var removes = new List<string>();
-                   
-                   
+
+                    
                     foreach (var item in this.tcpClients)
                     {
                         if(!item.Value.Client.Connected)

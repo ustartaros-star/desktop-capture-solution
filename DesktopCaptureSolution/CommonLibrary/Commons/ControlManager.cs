@@ -22,6 +22,7 @@ namespace CommonLibrary.Commons
                 {
                     if (controlPackages.TryDequeue(out var pack))
                     {
+                        if (pack == null) continue;
                         //有包就执行
                         switch (pack.ControlMode)
                         {
@@ -43,7 +44,7 @@ namespace CommonLibrary.Commons
 
         internal static void Add(ControlPackage controlPackage)
         {
-            if (controlPackage == null) 
+            if (controlPackage == null)
                 return;
             controlPackages.Enqueue(controlPackage);
         }
