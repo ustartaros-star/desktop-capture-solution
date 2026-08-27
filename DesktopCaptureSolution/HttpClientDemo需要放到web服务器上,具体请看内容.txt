@@ -1,0 +1,4 @@
+需要使用web服务器承载,例如IIS
+或者使用python,例如在当前html目录下实施以下命令
+python -m http.server 8000
+然后打开浏览器,输入 http://127.0.0.1:8000/HttpClientDemo.html 即可访问
