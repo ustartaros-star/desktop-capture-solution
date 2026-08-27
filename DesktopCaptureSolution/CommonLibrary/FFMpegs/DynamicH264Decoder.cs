@@ -95,17 +95,6 @@ public unsafe class DynamicH264Decoder : IDisposable
                 if (tmp >= 0)
                     av_frame_unref(_frame);
             }
-            //else if (ret < 0 && ret != AVERROR(EAGAIN))
-            //{
-            //    Trace.WriteLine($"发送错误: {ret}，重置解码器");
-            //    avcodec_flush_buffers(_codecContext);
-            //    // 清空所有输出
-            //    while (avcodec_receive_frame(_codecContext, _frame) >= 0)
-            //        av_frame_unref(_frame);
-            //    _waitingForKeyFrame = true;
-            //    av_packet_free(&packet);
-            //    return null;
-            //}
             else if (ret < 0 && ret != AVERROR(EAGAIN))
             {
                 // 如果是无效数据，不重置解码器，只记录并丢弃该帧
@@ -155,10 +144,10 @@ public unsafe class DynamicH264Decoder : IDisposable
         byte[] outputData = new byte[height * stride];
         fixed (byte* pOut = outputData)
         {
-            byte*[] dstData = { pOut };
-            int[] dstLinesize = { stride };
-            byte*[] srcData = { _frame->data[0], _frame->data[1], _frame->data[2] };
-            int[] srcLinesize = { _frame->linesize[0], _frame->linesize[1], _frame->linesize[2] };
+            byte*[] dstData = [pOut];
+            int[] dstLinesize = [stride];
+            byte*[] srcData = [_frame->data[0], _frame->data[1], _frame->data[2]];
+            int[] srcLinesize = [_frame->linesize[0], _frame->linesize[1], _frame->linesize[2]];
             sws_scale(_swsContext, srcData, srcLinesize, 0, height, dstData, dstLinesize);
         }
 

@@ -153,24 +153,6 @@ namespace CommonLibrary.Commons
             }
         }
 
-        private void SendDesktopSize(RemoteInfo info)
-        {
-            var size = this.desktopCapture.CaptureSize;
-            byte[] xBuf = BitConverter.GetBytes(size.Width);
-            byte[] yBuf = BitConverter.GetBytes(size.Height);
-
-            // 创建目标数组
-            byte[] result = new byte[xBuf.Length + yBuf.Length];
-
-            // 复制数据
-            Buffer.BlockCopy(xBuf, 0, result, 0, xBuf.Length);
-            Buffer.BlockCopy(yBuf, 0, result, xBuf.Length, yBuf.Length);
-
-            var lenBuf = BitConverter.GetBytes(result.Length);
-            info.Stream.Write(lenBuf);
-            info.Stream.Write(result);
-        }
-
         private async Task ExecuteClientAsync(WebRemoteInfo client)
         {
             var remotePoint = client.RemotePoint + "";
