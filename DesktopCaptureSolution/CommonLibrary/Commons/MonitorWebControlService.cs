@@ -35,6 +35,7 @@ public class MonitorWebControlService : IMonitorControlService
 
         cts = new CancellationTokenSource();
 
+        ControlManager.Start();
         //生成一个服务端
         this.listener = new HttpListener();
         this.listener.Prefixes.Add($"http://+:{cameraPort}/");
@@ -129,6 +130,7 @@ public class MonitorWebControlService : IMonitorControlService
         }
         catch { }
 
+        this.log.Waring($"{remotePoint}已断开控制服务");
         if (this.tcpClients.Count > 0)
             this.tcpClients.Remove(remotePoint, out _);
     }

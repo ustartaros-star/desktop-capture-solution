@@ -111,6 +111,7 @@ public class MonitorTcpDesktopService : IMonitorDesktopService
                         if (!item.Value.Client.Connected)
                         {
                             removes.Add(item.Key);
+                            this.log.Waring($"{item.Key}已断开图像服务");
                             continue;
                         }
                         SendBufferByH264(item.Value, e, buffer);
