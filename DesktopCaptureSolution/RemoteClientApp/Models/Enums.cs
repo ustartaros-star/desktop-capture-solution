@@ -1,6 +1,4 @@
-﻿using System.Drawing;
-
-namespace RemoteClientApp.Models
+﻿namespace RemoteClientApp.Models
 {
     public class Enums
     {

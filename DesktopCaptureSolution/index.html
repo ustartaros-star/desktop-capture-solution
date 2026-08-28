@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>桌面画面 Web 客户端（双端口控制）</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1e1e1e;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background: #2d2d2d;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.7);
+        }
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .controls input, .controls select, .controls button {
+            padding: 8px 14px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            background: #3a3a3a;
+            color: #eee;
+        }
+        .controls input[type="text"] {
+            flex: 1;
+            min-width: 160px;
+        }
+        .controls button {
+            background: #007acc;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s;
+        }
+        .controls button:hover {
+            background: #005a9e;
+        }
+        .controls button.disconnect {
+            background: #d32f2f;
+        }
+        .controls button.disconnect:hover {
+            background: #b71c1c;
+        }
+        .status {
+            font-size: 14px;
+            color: #aaa;
+            margin-left: auto;
+            white-space: nowrap;
+        }
+        .status.connected {
+            color: #4caf50;
+        }
+        .status.disconnected {
+            color: #f44336;
+        }
+        #imageContainer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+            border-radius: 8px;
+            min-height: 400px;
+            overflow: hidden;
+            position: relative;
+            cursor: default;
+        }
+        #imageContainer img, #imageContainer canvas {
+            max-width: 100%;
+            max-height: 80vh;
+            object-fit: contain;
+            display: block;
+            pointer-events: auto;
+        }
+        .fps-info {
+            position: absolute;
+            top: 10px;
+            right: 16px;
+            background: rgba(0,0,0,0.6);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 13px;
+            color: #0f0;
+            pointer-events: none;
+            user-select: none;
+        }
+        .hint {
+            margin-top: 16px;
+            color: #888;
+            font-size: 13px;
+            text-align: center;
+        }
+        .warning {
+            color: #ffa500;
+            font-size: 14px;
+            background: rgba(255,165,0,0.1);
+            padding: 6px 12px;
+            border-radius: 6px;
+            display: none;
+        }
+        .controls .input-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: #3a3a3a;
+            border-radius: 6px;
+            padding: 4px 8px;
+            flex: 1 1 180px;
+        }
+        .controls .input-group label {
+            color: #ccc;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+        .controls .input-group input {
+            background: transparent;
+            border: none;
+            padding: 4px 0;
+            color: #eee;
+            flex: 1;
+            min-width: 80px;
+        }
+        .controls .input-group input:focus {
+            outline: none;
+        }
+        @media (max-width: 700px) {
+            .controls { flex-direction: column; align-items: stretch; }
+            .status { margin-left: 0; text-align: right; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls">
+            <div class="input-group">
+                <label>📷 图像</label>
+                <input type="text" id="wsImageUrl" value="ws://192.168.31.179:11211/" placeholder="ws://ip:port/" />
+            </div>
+            <div class="input-group">
+                <label>🎮 控制</label>
+                <input type="text" id="wsControlUrl" value="ws://192.168.31.179:11212/" placeholder="ws://ip:port/" />
+            </div>
+            <select id="decodeMode">
+                <option value="jpeg">JPEG</option>
+                <option value="h264">H.264 (WebCodecs)</option>
+            </select>
+            <button id="connectBtn">连接</button>
+            <span id="status" class="status disconnected">未连接</span>
+        </div>
+        <div id="warningMsg" class="warning">⚠️ H.264 模式需要 Chrome 90+ 或 Edge 90+，并确保页面通过 HTTPS 或 localhost 访问。</div>
+        <div id="imageContainer">
+            <img id="displayImage" style="display:none;" alt="画面" />
+            <canvas id="displayCanvas" style="display:none;"></canvas>
+            <span id="noImageHint" style="color: #666;">等待图像…</span>
+            <div id="fpsDisplay" class="fps-info">-- FPS</div>
+        </div>
+        <div class="hint">
+            💡 JPEG 模式直接显示图片；H.264 模式使用 WebCodecs 解码，支持动态宽高变化。<br>
+            🖱️ 鼠标/键盘操作自动发送到控制端口。鼠标移动限速 50fps。
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- DOM 引用 ----------
+            const wsImageUrlInput = document.getElementById('wsImageUrl');
+            const wsControlUrlInput = document.getElementById('wsControlUrl');
+            const connectBtn = document.getElementById('connectBtn');
+            const statusSpan = document.getElementById('status');
+            const displayImage = document.getElementById('displayImage');
+            const displayCanvas = document.getElementById('displayCanvas');
+            const noImageHint = document.getElementById('noImageHint');
+            const fpsDisplay = document.getElementById('fpsDisplay');
+            const decodeModeSelect = document.getElementById('decodeMode');
+            const warningMsg = document.getElementById('warningMsg');
+            const imageContainer = document.getElementById('imageContainer');
+
+            // ---------- 状态变量 ----------
+            let wsImage = null;          // 图像 WebSocket
+            let wsControl = null;        // 控制 WebSocket
+            let imageConnected = false;
+            let controlConnected = false;
+            let controlsEnabled = false;
+
+            let frameCount = 0;
+            let fpsTimer = 0;
+            let mode = 'jpeg';
+
+            // 远程分辨率（用于坐标映射）
+            let remoteWidth = 1920;
+            let remoteHeight = 1080;
+
+            // 鼠标移动节流
+            let lastMoveTime = 0;
+
+            // ---- 图像解码（完全保留您的原始代码） ----
+            let h264Decoder = null;
+            let canvasCtx = null;
+            let currentWidth = 0;
+            let currentHeight = 0;
+            let needConfig = true;
+
+            function setStatus(text, isConnected) {
+                statusSpan.textContent = text;
+                statusSpan.className = 'status ' + (isConnected ? 'connected' : 'disconnected');
+                connectBtn.textContent = isConnected ? '断开' : '连接';
+                connectBtn.className = isConnected ? 'disconnect' : '';
+            }
+
+            function updateFps() {
+                frameCount++;
+                const now = performance.now();
+                if (now - fpsTimer > 1000) {
+                    const fps = Math.round(frameCount * 1000 / (now - fpsTimer));
+                    fpsDisplay.textContent = fps + ' FPS';
+                    frameCount = 0;
+                    fpsTimer = now;
+                }
+            }
+
+            // ---- JPEG 显示 ----
+            function showJpeg(data) {
+                const blob = new Blob([data], { type: 'image/jpeg' });
+                const url = URL.createObjectURL(blob);
+                displayImage.onload = () => {
+                    URL.revokeObjectURL(url);
+                    remoteWidth = displayImage.naturalWidth;
+                    remoteHeight = displayImage.naturalHeight;
+                    updateFps();
+                };
+                displayImage.src = url;
+                displayImage.style.display = 'block';
+                displayCanvas.style.display = 'none';
+                noImageHint.style.display = 'none';
+            }
+
+            // ---- H.264 解码器初始化 ----
+            function initH264Decoder(width, height) {
+                if (!window.VideoDecoder) {
+                    warningMsg.style.display = 'block';
+                    return false;
+                }
+                warningMsg.style.display = 'none';
+
+                if (h264Decoder) {
+                    h264Decoder.close();
+                    h264Decoder = null;
+                }
+
+                try {
+                    h264Decoder = new VideoDecoder({
+                        output: (frame) => {
+                            if (!canvasCtx) {
+                                canvasCtx = displayCanvas.getContext('2d');
+                            }
+                            if (displayCanvas.width !== frame.displayWidth || displayCanvas.height !== frame.displayHeight) {
+                                displayCanvas.width = frame.displayWidth;
+                                displayCanvas.height = frame.displayHeight;
+                            }
+                            canvasCtx.drawImage(frame, 0, 0);
+                            frame.close();
+                            updateFps();
+                        },
+                        error: (e) => {
+                            console.error('解码器错误:', e);
+                        }
+                    });
+
+                    currentWidth = width;
+                    currentHeight = height;
+                    needConfig = true;
+                    return true;
+                } catch (e) {
+                    console.error('创建解码器失败:', e);
+                    return false;
+                }
+            }
+
+            function extractSPSPPS(data) {
+                let sps = null, pps = null;
+                let i = 0;
+                while (i < data.length - 4) {
+                    let startCodeLen = 0;
+                    if (data[i] === 0 && data[i+1] === 0 && data[i+2] === 0 && data[i+3] === 1) {
+                        startCodeLen = 4;
+                    } else if (data[i] === 0 && data[i+1] === 0 && data[i+2] === 1) {
+                        startCodeLen = 3;
+                    }
+                    if (startCodeLen > 0) {
+                        const nalType = data[i + startCodeLen] & 0x1F;
+                        if (nalType === 7) {
+                            sps = data.slice(i, i + startCodeLen + 1024);
+                        } else if (nalType === 8) {
+                            pps = data.slice(i, i + startCodeLen + 1024);
+                        }
+                        i += startCodeLen + 1;
+                    } else {
+                        i++;
+                    }
+                }
+                return { sps, pps };
+            }
+
+            function configDecoder(sps, pps, width, height) {
+                if (!h264Decoder) return false;
+                console.warn('H.264 解码配置需要 AVCDecoderConfigurationRecord，当前未实现完整解析。');
+                const config = {
+                    codec: 'avc1.42001f',
+                    codedWidth: width,
+                    codedHeight: height,
+                };
+                try {
+                    h264Decoder.configure(config);
+                    needConfig = false;
+                    return true;
+                } catch (e) {
+                    console.error('配置解码器失败:', e);
+                    return false;
+                }
+            }
+
+            function processH264(data) {
+                if (needConfig) {
+                    const { sps, pps } = extractSPSPPS(data);
+                    if (sps && pps) {
+                        if (configDecoder(sps, pps, currentWidth, currentHeight)) {
+                            needConfig = false;
+                        } else {
+                            console.warn('解码器配置失败，丢弃该帧');
+                            return;
+                        }
+                    } else {
+                        console.log('等待 SPS/PPS...');
+                        return;
+                    }
+                }
+
+                if (!h264Decoder) return;
+                try {
+                    const chunk = new EncodedVideoChunk({
+                        type: 'key',
+                        data: data,
+                        timestamp: performance.now()
+                    });
+                    h264Decoder.decode(chunk);
+                } catch (e) {
+                    console.error('解码帧错误:', e);
+                    if (e.name === 'InvalidStateError') {
+                        needConfig = true;
+                        h264Decoder = null;
+                    }
+                }
+            }
+
+            function onMessage(data) {
+                try {
+                    if (data.byteLength < 4) return;
+                    const view = new DataView(data);
+                    const len = view.getUint32(0, true);
+                    if (data.byteLength < 4 + len) return;
+                    const payload = new Uint8Array(data, 4, len);
+
+                    if (mode === 'jpeg') {
+                        showJpeg(payload);
+                    } else if (mode === 'h264') {
+                        if (payload.length < 12) {
+                            console.warn('H.264 数据包不足 12 字节');
+                            return;
+                        }
+                        const viewPayload = new DataView(payload.buffer, payload.byteOffset, payload.byteLength);
+                        const width = viewPayload.getUint32(0, true);
+                        const height = viewPayload.getUint32(4, true);
+                        const step = viewPayload.getUint32(8, true);
+                        const h264Data = new Uint8Array(payload.buffer, payload.byteOffset + 12, payload.length - 12);
+
+                        remoteWidth = width;
+                        remoteHeight = height;
+
+                        if (currentWidth !== width || currentHeight !== height) {
+                            console.log(`分辨率变化: ${width}x${height}`);
+                            currentWidth = width;
+                            currentHeight = height;
+                            if (h264Decoder) {
+                                h264Decoder.close();
+                                h264Decoder = null;
+                            }
+                            initH264Decoder(width, height);
+                            needConfig = true;
+                        }
+
+                        if (!h264Decoder) {
+                            if (!initH264Decoder(width, height)) {
+                                console.warn('解码器初始化失败');
+                                return;
+                            }
+                            needConfig = true;
+                        }
+
+                        processH264(h264Data);
+
+                        displayImage.style.display = 'none';
+                        displayCanvas.style.display = 'block';
+                        noImageHint.style.display = 'none';
+                    }
+                } catch (e) {
+                    console.error('处理数据出错:', e);
+                }
+            }
+
+            // ---------- 控制相关（按您的协议修正） ----------
+            // ControlMode: Mouse=0, Keyboard=1
+            // MouseMode: LeftDown=0, MiddleDown=1, RightDown=2, Move=3,
+            //            LeftUp=4, RightUp=5, MiddleUp=6, Wheel=7
+
+            function sendControlPacket(payload) {
+                if (!wsControl || wsControl.readyState !== WebSocket.OPEN) return;
+                const payloadLen = payload.byteLength;
+                const buffer = new ArrayBuffer(4 + payloadLen);
+                const view = new DataView(buffer);
+                view.setUint32(0, payloadLen, true); // 小端
+                new Uint8Array(buffer, 4).set(new Uint8Array(payload));
+                wsControl.send(buffer);
+            }
+
+            // 鼠标事件映射
+            function getMouseMode(event) {
+                // event.button: 0=左, 1=中, 2=右
+                // event.type: mousedown, mouseup
+                const isDown = (event.type === 'mousedown');
+                switch (event.button) {
+                    case 0: return isDown ? 0 : 4;  // LeftDown / LeftUp
+                    case 2: return isDown ? 2 : 5;  // RightDown / RightUp
+                    case 1: return isDown ? 1 : 6;  // MiddleDown / MiddleUp
+                    default: return -1;
+                }
+            }
+
+            function attachControls() {
+                if (window._controlsAttached) return;
+
+                function getRemoteCoords(e) {
+                    const rect = imageContainer.getBoundingClientRect();
+                    let displayWidth = rect.width;
+                    let displayHeight = rect.height;
+                    if (displayImage.style.display !== 'none' && displayImage.naturalWidth) {
+                        const imgRect = displayImage.getBoundingClientRect();
+                        displayWidth = imgRect.width;
+                        displayHeight = imgRect.height;
+                    } else if (displayCanvas.style.display !== 'none') {
+                        const canvasRect = displayCanvas.getBoundingClientRect();
+                        displayWidth = canvasRect.width;
+                        displayHeight = canvasRect.height;
+                    }
+                    const xRatio = (e.clientX - rect.left) / rect.width;
+                    const yRatio = (e.clientY - rect.top) / rect.height;
+                    const x = Math.min(Math.max(0, Math.round(xRatio * remoteWidth)), remoteWidth);
+                    const y = Math.min(Math.max(0, Math.round(yRatio * remoteHeight)), remoteHeight);
+                    return { x, y };
+                }
+
+                imageContainer.addEventListener('mousedown', (e) => {
+                    if (!controlsEnabled) return;
+                    const mode = getMouseMode(e);
+                    if (mode < 0) return;
+                    const { x, y } = getRemoteCoords(e);
+                    // 构造负载：ControlMode(1) + MouseMode(1) + X(4) + Y(4) = 10 bytes
+                    const payload = new Uint8Array(10);
+                    payload[0] = 0; // ControlMode.Mouse
+                    payload[1] = mode;
+                    new DataView(payload.buffer).setInt32(2, x, true);
+                    new DataView(payload.buffer).setInt32(6, y, true);
+                    sendControlPacket(payload);
+                    e.preventDefault();
+                });
+
+                imageContainer.addEventListener('mouseup', (e) => {
+                    if (!controlsEnabled) return;
+                    const mode = getMouseMode(e);
+                    if (mode < 0) return;
+                    const { x, y } = getRemoteCoords(e);
+                    const payload = new Uint8Array(10);
+                    payload[0] = 0;
+                    payload[1] = mode;
+                    new DataView(payload.buffer).setInt32(2, x, true);
+                    new DataView(payload.buffer).setInt32(6, y, true);
+                    sendControlPacket(payload);
+                    e.preventDefault();
+                });
+
+                imageContainer.addEventListener('mousemove', (e) => {
+                    if (!controlsEnabled) return;
+                    // 如果希望仅拖动时发送，取消下面注释即可
+                    // if (e.buttons === 0) return;
+                    const now = performance.now();
+                    if (now - lastMoveTime < 20) return; // 50fps
+                    lastMoveTime = now;
+                    const { x, y } = getRemoteCoords(e);
+                    const payload = new Uint8Array(10);
+                    payload[0] = 0; // Mouse
+                    payload[1] = 3; // Move
+                    new DataView(payload.buffer).setInt32(2, x, true);
+                    new DataView(payload.buffer).setInt32(6, y, true);
+                    sendControlPacket(payload);
+                });
+
+                imageContainer.addEventListener('wheel', (e) => {
+                    if (!controlsEnabled) return;
+                    const delta = e.deltaY > 0 ? 1 : -1; // 可根据需要调整
+                    const payload = new Uint8Array(10);
+                    payload[0] = 0; // Mouse
+                    payload[1] = 7; // Wheel
+                    new DataView(payload.buffer).setInt32(2, delta, true); // X 放滚动值
+                    new DataView(payload.buffer).setInt32(6, 0, true);    // Y 为 0
+                    sendControlPacket(payload);
+                    e.preventDefault();
+                });
+
+                // 键盘事件
+                document.addEventListener('keydown', (e) => {
+                    if (!controlsEnabled) return;
+                    const key = e.keyCode; // 虚拟键码（与 Windows 基本一致）
+                    if (key === 0) return;
+                    const payload = new Uint8Array(6); // 1+4+1
+                    payload[0] = 1; // ControlMode.Keyboard
+                    new DataView(payload.buffer).setInt32(1, key, true);
+                    payload[5] = 0; // 按下
+                    sendControlPacket(payload);
+                    e.preventDefault();
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    if (!controlsEnabled) return;
+                    const key = e.keyCode;
+                    if (key === 0) return;
+                    const payload = new Uint8Array(6);
+                    payload[0] = 1; // Keyboard
+                    new DataView(payload.buffer).setInt32(1, key, true);
+                    payload[5] = 2; // 释放
+                    sendControlPacket(payload);
+                    e.preventDefault();
+                });
+
+                window._controlsAttached = true;
+                console.log('控制事件已绑定（协议已修正）');
+            }
+
+            // ---------- 整体状态管理 ----------
+            function updateOverallStatus() {
+                if (imageConnected && controlConnected) {
+                    controlsEnabled = true;
+                    setStatus('已连接', true);
+                    if (!window._controlsAttached) {
+                        attachControls();
+                    }
+                } else {
+                    controlsEnabled = false;
+                    if (!imageConnected && !controlConnected) {
+                        setStatus('未连接', false);
+                    } else {
+                        setStatus('连接中…', false);
+                    }
+                }
+            }
+
+            // ---------- 连接管理 ----------
+            function connect() {
+                const imageUrl = wsImageUrlInput.value.trim();
+                const controlUrl = wsControlUrlInput.value.trim();
+                if (!imageUrl || !controlUrl) {
+                    alert('请输入图像和控制 WebSocket 地址');
+                    return;
+                }
+
+                disconnect();
+
+                mode = decodeModeSelect.value;
+                if (mode === 'h264' && !window.VideoDecoder) {
+                    alert('您的浏览器不支持 WebCodecs (VideoDecoder)');
+                    return;
+                }
+
+                // 图像连接
+                try {
+                    wsImage = new WebSocket(imageUrl);
+                    wsImage.binaryType = 'arraybuffer';
+                } catch (e) {
+                    alert('无法创建图像 WebSocket：' + e.message);
+                    return;
+                }
+
+                wsImage.onopen = () => {
+                    imageConnected = true;
+                    updateOverallStatus();
+                    displayImage.style.display = 'none';
+                    displayCanvas.style.display = 'none';
+                    noImageHint.style.display = 'block';
+                    noImageHint.textContent = '等待图像…';
+                    fpsDisplay.textContent = '-- FPS';
+                    frameCount = 0;
+                    fpsTimer = performance.now();
+                    if (mode === 'h264') {
+                        if (h264Decoder) {
+                            h264Decoder.close();
+                            h264Decoder = null;
+                        }
+                        canvasCtx = null;
+                        currentWidth = 0;
+                        currentHeight = 0;
+                        needConfig = true;
+                    }
+                };
+
+                wsImage.onmessage = (event) => {
+                    if (event.data instanceof ArrayBuffer) {
+                        onMessage(event.data);
+                    } else {
+                        console.warn('非二进制图像数据:', event.data);
+                    }
+                };
+
+                wsImage.onerror = (error) => {
+                    console.error('图像 WebSocket 错误:', error);
+                };
+
+                wsImage.onclose = () => {
+                    imageConnected = false;
+                    updateOverallStatus();
+                    displayImage.style.display = 'none';
+                    displayCanvas.style.display = 'none';
+                    noImageHint.style.display = 'block';
+                    noImageHint.textContent = '图像连接断开';
+                    fpsDisplay.textContent = '-- FPS';
+                    if (h264Decoder) {
+                        h264Decoder.close();
+                        h264Decoder = null;
+                    }
+                };
+
+                // 控制连接
+                try {
+                    wsControl = new WebSocket(controlUrl);
+                    wsControl.binaryType = 'arraybuffer';
+                } catch (e) {
+                    alert('无法创建控制 WebSocket：' + e.message);
+                    wsImage.close();
+                    return;
+                }
+
+                wsControl.onopen = () => {
+                    controlConnected = true;
+                    updateOverallStatus();
+                    console.log('控制连接已建立');
+                };
+
+                wsControl.onerror = (error) => {
+                    console.error('控制 WebSocket 错误:', error);
+                };
+
+                wsControl.onclose = () => {
+                    controlConnected = false;
+                    updateOverallStatus();
+                    console.log('控制连接已断开');
+                };
+            }
+
+            function disconnect() {
+                if (wsImage) {
+                    wsImage.close();
+                    wsImage = null;
+                }
+                if (wsControl) {
+                    wsControl.close();
+                    wsControl = null;
+                }
+                imageConnected = false;
+                controlConnected = false;
+                controlsEnabled = false;
+                setStatus('已断开', false);
+                displayImage.style.display = 'none';
+                displayCanvas.style.display = 'none';
+                noImageHint.style.display = 'block';
+                noImageHint.textContent = '未连接';
+                if (h264Decoder) {
+                    h264Decoder.close();
+                    h264Decoder = null;
+                }
+            }
+
+            function toggleConnect() {
+                if (imageConnected || controlConnected) {
+                    disconnect();
+                } else {
+                    connect();
+                }
+            }
+
+            // ---- 事件绑定 ----
+            connectBtn.addEventListener('click', toggleConnect);
+            window.addEventListener('beforeunload', () => {
+                if (wsImage) wsImage.close();
+                if (wsControl) wsControl.close();
+                if (h264Decoder) h264Decoder.close();
+            });
+
+            decodeModeSelect.addEventListener('change', () => {
+                if (decodeModeSelect.value === 'h264' && !window.VideoDecoder) {
+                    alert('您的浏览器不支持 WebCodecs (VideoDecoder)。');
+                }
+            });
+
+            setStatus('未连接', false);
+            noImageHint.style.display = 'block';
+            fpsDisplay.textContent = '-- FPS';
+            console.log('远程桌面 Web 客户端已加载（协议修正）');
+        })();
+    </script>
+</body>
+</html>
