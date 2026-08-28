@@ -15,14 +15,13 @@ public class MonitorSerivce
 {
 
     private IMonitorDesktopService desktopService;
+    private IMonitorControlService controlService;
     private readonly ILog log;
-    private readonly MonitorControlService controlService;
     public MonitorSerivce(ILog log)
     {
 
         log ??= new ConsoleLogInfo();
         this.log = log;
-        this.controlService = new MonitorControlService(log);
     }
 
     public void Start(CaptureMode captureMode, DesktopMode desktopMode, int picturePort, int controlPort, string ffmpegPath = null)
@@ -40,6 +39,13 @@ public class MonitorSerivce
         {
             DesktopMode.Tcp => new MonitorTcpDesktopService(this.log),
             DesktopMode.WebRct => new MonitorWebDesktopService(this.log),
+            _ => throw new NotImplementedException(),
+        };
+
+        this.controlService = desktopMode switch
+        {
+            DesktopMode.Tcp => new MonitorTcpControlService(this.log),
+            DesktopMode.WebRct => new MonitorWebControlService(this.log),
             _ => throw new NotImplementedException(),
         };
         this.desktopService.StartMonitorCamera(picturePort, captureMode);

@@ -12,7 +12,7 @@ namespace CommonLibrary.Commons
     /// <summary>
     /// 控制服务类，提供一些全局的控制功能，例如应用程序的生命周期管理、全局事件处理等。这个类可以作为一个单例，确保在整个应用程序中只有一个实例存在，并且可以被全局访问。通过ControlService，开发者可以方便地管理应用程序的状态、处理全局事件以及执行一些与应用程序控制相关的操作，从而提高应用程序的可维护性和扩展性。
     /// </summary>
-    public class MonitorControlService
+    public class MonitorTcpControlService : IMonitorControlService
     {
         private CancellationTokenSource cts;
         private TcpListener listener;
@@ -22,7 +22,7 @@ namespace CommonLibrary.Commons
 
         private readonly ILog log;
 
-        public MonitorControlService(ILog log = null)
+        public MonitorTcpControlService(ILog log = null)
         {
             log ??= new ConsoleLogInfo();
 
