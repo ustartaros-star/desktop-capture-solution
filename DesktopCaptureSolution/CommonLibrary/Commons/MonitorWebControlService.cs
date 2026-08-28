@@ -88,7 +88,6 @@ public class MonitorWebControlService : IMonitorControlService
     {
         var remotePoint = client.RemotePoint + "";
 
-        var headBuffer = new byte[4];
         while (!this.cts.IsCancellationRequested)
         {
             if (client.Client.State == WebSocketState.Closed || client.Client.State == WebSocketState.Aborted)
@@ -100,12 +99,8 @@ public class MonitorWebControlService : IMonitorControlService
 
             try
             {
-                var result = await client.Client.ReceiveAsync(headBuffer, this.cts.Token);
-                if (result.Count == 0)
-                {
-                    this.log.Waring($"控制客户端 [{remotePoint}] 已断开连接");
-                    break;
-                }
+                var headBuffer = await this.WebSocketReceiveAsync(client, 4);
+               
                 var len = BitConverter.ToInt32(headBuffer);
                 if (len <= 0)
                 {
@@ -113,8 +108,8 @@ public class MonitorWebControlService : IMonitorControlService
                     break;
                 }
 
-                var packBuffer = new byte[len];
-                result = await client.Client.ReceiveAsync(headBuffer, this.cts.Token);
+                var packBuffer = await this.WebSocketReceiveAsync(client, len);
+
                 ControlManager.Add(new ControlPackage(packBuffer));
             }
             catch (Exception ex)
@@ -138,6 +133,21 @@ public class MonitorWebControlService : IMonitorControlService
             this.tcpClients.Remove(remotePoint, out _);
     }
 
+    private async Task<byte[]> WebSocketReceiveAsync(WebRemoteInfo client, int len)
+    {
+        var packBuffer = new byte[len];
+
+        int received = 0;
+        while (received < len)
+        {
+            var segment = new ArraySegment<byte>(packBuffer, received, len - received);
+            var result = await client.Client.ReceiveAsync(segment, cts.Token);
+            received += result.Count;
+            if (result.MessageType == WebSocketMessageType.Close) throw new Exception("已断开连接");
+        }
+
+        return packBuffer;
+    }
 
     public void StopMonitor()
     {
