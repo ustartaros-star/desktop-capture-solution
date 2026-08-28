@@ -80,7 +80,7 @@ internal class MouseHelper
         var py = info.Point.Y * (virtualScreenSize.Height * 1.0 / pyhcisSize.Height);
 
         var x = (int)(px * 65535 / virtualScreenSize.Width);
-        var y = (int)(py * 65535 / virtualScreenSize.Height);
+        var y = (int)(py * 65535 / virtualScreenSize.Height); 
         switch (info.MouseMode)
         {
             case MouseMode.LeftDown:

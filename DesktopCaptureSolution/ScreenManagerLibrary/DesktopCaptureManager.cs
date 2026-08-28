@@ -70,7 +70,7 @@ public class DesktopCaptureManager
                 }
                 else
                 {
-                    return new WgcCapture(CaptureType.Window);
+                    return new WgcCapture(CaptureType.Screen);
                 }
             }
         }
