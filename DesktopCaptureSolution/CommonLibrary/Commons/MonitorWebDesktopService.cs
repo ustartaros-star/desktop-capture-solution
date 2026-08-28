@@ -1,8 +1,11 @@
-﻿using CommonLibrary.FFMpegs;
+﻿
+
+using CommonLibrary.FFMpegs;
 using CommonLibrary.Models;
 using GeneralTool.CoreLibrary.Interfaces;
 using GeneralTool.CoreLibrary.Logs;
 using ModelLibrary;
+
 using ScreenManagerLibrary;
 using ScreenManagerLibrary.Models;
 using System.Collections.Concurrent;
@@ -11,8 +14,6 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Net;
 using System.Net.WebSockets;
-using System.Windows.Media.Media3D;
-using Windows.Media.Protection.PlayReady;
 
 namespace CommonLibrary.Commons
 {
@@ -147,24 +148,11 @@ namespace CommonLibrary.Commons
 
         private void SendBufferByH264(WebRemoteInfo client, CaptureFrame e, byte[] buffer)
         {
-            int len = buffer.Length + 4 + 4 + 4; //多加12个字节
-
-            //byte[] lengthBytes = BitConverter.GetBytes(len);
-            //client.Client.SendAsync(lengthBytes, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
-
+            int len = buffer.Length + 4 + 4 + 4; //多加12个字节;
             ////发送头部信息
             var width = e.Size.Width;
             var height = e.Size.Height;
-            //var wBuf = BitConverter.GetBytes(width);
-            //var hBuf = BitConverter.GetBytes(height);
-            //var stepBuf = BitConverter.GetBytes(e.FrameStep);
-            //client.Client.SendAsync(wBuf, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
-            //client.Client.SendAsync(hBuf, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
-            //client.Client.SendAsync(stepBuf, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
-
-            //// 发送图片数据
-            //client.Client.SendAsync(buffer, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
-
+           
             using var ms = new MemoryStream(4 + len);
             var writer = new BinaryWriter(ms);
             writer.Write(len);          // 总长度（4字节）
@@ -289,10 +277,8 @@ namespace CommonLibrary.Commons
                 this.tcpClients.Remove(remotePoint, out _);
         }
 
-        //[Route(nameof(StopMonitorCamera), "停止图像监控", Method = HttpMethod.POST)]
         public void StopMonitorCamera()
         {
-            // this.CameraManager.OrginBitmapEvent -= CameraManager_OrginBitmapEvent;
             cts?.Cancel();
 
 

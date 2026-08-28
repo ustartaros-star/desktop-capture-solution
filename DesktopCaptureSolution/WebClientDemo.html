@@ -463,19 +463,28 @@
     
     // 断开连接
     function disconnectWebSocket() {
-        if (webSocket) {
-            // 主动关闭, 传递正常关闭码
-            webSocket.close(1000, '用户主动断开');
-            webSocket = null;
-        }
-        activeConnection = false;
-        updateUIState(false, false);
-        revokeOldImage();
-        desktopImg.style.display = 'none';
-        placeholderMsg.style.display = 'flex';
-        placeholderMsg.innerHTML = '💻 已断开连接<br>可重新输入地址连接';
-        frameInfoSpan.innerText = '已断开';
-    }
+		// 如果已经断开或正在断开，直接返回
+		if (!webSocket) {
+			activeConnection = false;
+			updateUIState(false, false);
+			return;
+		}
+	
+		// 标记为正在断开，防止 onclose 重复操作
+		if (webSocket.readyState === WebSocket.OPEN || webSocket.readyState === WebSocket.CONNECTING) {
+			webSocket.close(1000, '用户主动断开');
+		}
+	
+		// 无论关闭是否成功，立即清理资源
+		webSocket = null;
+		activeConnection = false;
+		updateUIState(false, false);
+		revokeOldImage();
+		desktopImg.style.display = 'none';
+		placeholderMsg.style.display = 'flex';
+		placeholderMsg.innerHTML = '💻 已断开连接<br>可重新输入地址连接';
+		frameInfoSpan.innerText = '已断开';
+	}
     
     // 绑定UI事件
     connectBtn.addEventListener('click', () => {
