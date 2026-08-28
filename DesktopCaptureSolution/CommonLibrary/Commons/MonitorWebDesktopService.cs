@@ -1,15 +1,20 @@
-﻿using System.Diagnostics;
-using System.Drawing.Imaging;
-using System.Net;
-using System.Net.WebSockets;
-
+﻿using CommonLibrary.FFMpegs;
 using CommonLibrary.Models;
 
 using GeneralTool.CoreLibrary.Interfaces;
 using GeneralTool.CoreLibrary.Logs;
 
+using ModelLibrary;
+
 using ScreenManagerLibrary;
 using ScreenManagerLibrary.Models;
+
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Net;
+using System.Net.WebSockets;
 
 namespace CommonLibrary.Commons
 {
@@ -19,7 +24,7 @@ namespace CommonLibrary.Commons
         private HttpListener listener;
         private ImageCodecInfo encodec;
         private EncoderParameters encoderParameters;
-        private readonly List<WebRemoteInfo> tcpClients = [];
+        private readonly ConcurrentDictionary<string, WebRemoteInfo> tcpClients = [];
         private readonly DesktopCaptureManager desktopCapture = new();
         public bool Inited { get; private set; }
 
@@ -95,9 +100,42 @@ namespace CommonLibrary.Commons
             {
                 if (this.tcpClients.Count > 0)
                 {
-                    using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
-                    var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
-                    this.cacheBuffer = buffer;
+                    if (StaticPropertys.IsFFMpeg)
+                    {
+                        //如果为h264直接同步发送给客户端
+                        var buffer = CommonExtensions.CompressBitmapToPngAndDeflateByH264FFMpeg(e);
+
+                        var removes = new List<string>();
+
+
+                        foreach (var item in this.tcpClients)
+                        {
+                            if (item.Value.Client.State == WebSocketState.Closed || item.Value.Client.State == WebSocketState.Aborted)
+                            {
+                                removes.Add(item.Key);
+                                continue;
+                            }
+                            SendBufferByH264(item.Value, e, buffer);
+
+                        }
+
+                        if (removes.Count > 0)
+                        {
+                            foreach (var item in removes)
+                            {
+                                this.tcpClients.TryRemove(item, out _);
+                            }
+                        }
+                        removes.Clear();
+
+                    }
+                    else
+                    {
+                        using var map = new Bitmap(e.Size.Width, e.Size.Height, e.Size.Width * e.FrameStep, System.Drawing.Imaging.PixelFormat.Format32bppRgb, e.FrameData);
+                        var buffer = CommonExtensions.CompressBitmapToPngAndDeflate(map, this.encodec, this.encoderParameters);
+                        this.cacheBuffer = buffer;
+                    }
+
                 }
             }
             catch (Exception)
@@ -107,6 +145,27 @@ namespace CommonLibrary.Commons
             {
                 e.Dispose();
             }
+        }
+
+        private void SendBufferByH264(WebRemoteInfo client, CaptureFrame e, byte[] buffer)
+        {
+            int len = buffer.Length + 4 + 4 + 4; //多加12个字节
+
+            ////发送头部信息
+            var width = e.Size.Width;
+            var height = e.Size.Height;
+           
+            using var ms = new MemoryStream(4 + len);
+            var writer = new BinaryWriter(ms);
+            writer.Write(len);          // 总长度（4字节）
+            writer.Write(width);        // 宽度（4字节）
+            writer.Write(height);       // 高度（4字节）
+            writer.Write(e.FrameStep);  // 步长（4字节）
+            writer.Write(buffer);       // H.264 数据
+            byte[] fullPacket = ms.ToArray();
+
+            // 一次性发送
+            client.Client.SendAsync(fullPacket, WebSocketMessageType.Binary, true, this.cts.Token).Wait();
         }
 
         private async Task AcceptClientThreadMethod()
@@ -121,6 +180,7 @@ namespace CommonLibrary.Commons
                     var wsContext = await context.AcceptWebSocketAsync(null);
 
                     var tcpClient = wsContext.WebSocket;
+                    remotePoint = context.Request.RemoteEndPoint + "";
                     //this.logServer.Info($"接收到客户的连接->[{tcpClient.Client.RemoteEndPoint}]");
                     var index = lastCpuIndex + 1;
                     if (index > maxCpuIDCount)
@@ -129,7 +189,6 @@ namespace CommonLibrary.Commons
                     }
                     lastCpuIndex = index;
 
-                    remotePoint = wsContext.RequestUri + "";
                     var info = new WebRemoteInfo()
                     {
                         Client = tcpClient,
@@ -137,12 +196,12 @@ namespace CommonLibrary.Commons
                         RemotePoint = remotePoint
                     };
 
-                    this.tcpClients.Add(info);
+                    this.tcpClients.TryAdd(remotePoint, info);
 
                     //向客户端发送尺寸信息
                     //this.SendDesktopSize(info);
-
-                    _ = Task.Run(() => this.ExecuteClientAsync(info));
+                    if (!StaticPropertys.IsFFMpeg)
+                        _ = Task.Run(() => this.ExecuteClientAsync(info));
                     this.log.Info($"[{remotePoint}] 已连接...");
                 }
                 catch (Exception ex)
@@ -217,30 +276,14 @@ namespace CommonLibrary.Commons
             catch { }
 
             if (this.tcpClients.Count > 0)
-                this.tcpClients.Remove(client);
+                this.tcpClients.Remove(remotePoint, out _);
         }
 
-        //[Route(nameof(StopMonitorCamera), "停止图像监控", Method = HttpMethod.POST)]
         public void StopMonitorCamera()
         {
-            // this.CameraManager.OrginBitmapEvent -= CameraManager_OrginBitmapEvent;
             cts?.Cancel();
 
-            if (this.tcpClients.Count > 0)
-            {
-                foreach (var item in this.tcpClients)
-                {
-                    try
-                    {
-                        item.Client.CloseAsync(WebSocketCloseStatus.NormalClosure, "服务停止", CancellationToken.None).Wait();
-                        item.Client.Dispose();
-                    }
-                    catch (Exception)
-                    {
-                    }
-                }
-            }
-            
+
             this.tcpClients.Clear();
             if (this.listener != null)
             {
